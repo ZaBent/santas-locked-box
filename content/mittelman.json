@@ -1,0 +1,22 @@
+{
+  "family": "Mittelman Family",
+  "title": "Santa's Locked Box",
+  "lockboxCode": "1225",
+  "finalMessage": "Show this screen to Zach to claim your prize!",
+  "pools": {
+    "years": [
+      { "q": "The year [MOM] and [DAD] got married", "a": "TODO" },
+      { "q": "The house number of the Cherry Hill house", "a": "TODO" }
+    ],
+    "smallNumbers": [
+      { "q": "How many siblings Oma has", "a": "TODO" },
+      { "q": "How many years the family had Jay Jay", "a": "TODO" }
+    ],
+    "choices": [
+      { "q": "PapPap's first car", "a": "TODO", "wrong": ["TODO wrong answer 1", "TODO wrong answer 2", "TODO wrong answer 3"] }
+    ],
+    "photos": [
+      { "src": "content/photos/mittelman-1.jpg", "q": "Who is this?", "a": "TODO", "wrong": ["TODO wrong name 1", "TODO wrong name 2", "TODO wrong name 3"] }
+    ]
+  }
+}

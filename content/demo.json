@@ -1,0 +1,22 @@
+{
+  "family": "Demo Family",
+  "title": "Santa's Locked Box",
+  "lockboxCode": "1225",
+  "finalMessage": "Run to the lockbox and enter the code!",
+  "pools": {
+    "years": [
+      { "q": "The year Grandma and Grandpa got married", "a": "1972" },
+      { "q": "The year the family moved into the blue house", "a": "1988" },
+      { "q": "The house number of the old farmhouse", "a": "417" }
+    ],
+    "smallNumbers": [
+      { "q": "How many grandkids are in this family", "a": 7 },
+      { "q": "How many siblings Grandma has", "a": 4 },
+      { "q": "How many years the family had the dog", "a": 13 }
+    ],
+    "choices": [
+      { "q": "Grandpa's first car", "a": "Ford Falcon", "wrong": ["Chevy Nova", "VW Beetle", "Dodge Dart"] }
+    ],
+    "photos": []
+  }
+}

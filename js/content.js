@@ -1,0 +1,190 @@
+// Game layout, built-in Christmas trivia, and per-team puzzle generation.
+import { rng } from './rng.js';
+
+export const FACES = {
+  A: { name: 'The Lid', short: 'Lid' },
+  B: { name: 'The Front', short: 'Front' },
+  C: { name: 'The Drawer', short: 'Drawer' },
+  D: { name: 'The Base', short: 'Base' }
+};
+
+export const TEAM_NAMES = ['Candy Cane', 'Gingerbread', 'Mistletoe', 'Snowflake', 'Jingle Bell', 'Nutcracker'];
+
+export const TAGS = ['TINSEL', 'HOLLY', 'COCOA', 'SLEIGH', 'GARLAND', 'MITTEN', 'CAROL', 'WREATH', 'FROST', 'CANDLE', 'RIBBON', 'NOEL'];
+
+// Default layout for the Dec 21 version. `after` = lock that must be solved first.
+// `piece` = which piece of the lockbox code this lock gives.
+export const DEFAULT_LAYOUT = [
+  { id: 'A1', face: 'A', type: 'star', helpers: ['C'], stage: 'Outer box' },
+  { id: 'B1', face: 'B', type: 'knot', helpers: ['A'], stage: 'Outer box' },
+  { id: 'C1', face: 'C', type: 'maze', helpers: ['D'], stage: 'Outer box' },
+  { id: 'D1', face: 'D', type: 'globe', helpers: ['B'], stage: 'Outer box' },
+  { id: 'A2', face: 'A', type: 'dial', helpers: ['B'], stage: 'Inner box', after: 'A1', piece: 0 },
+  { id: 'B2', face: 'B', type: 'wires', helpers: ['D'], stage: 'Inner box', after: 'B1', piece: 1 },
+  { id: 'C2', face: 'C', type: 'merge', helpers: [], stage: 'Inner box', after: 'C1', piece: 2 },
+  { id: 'D2', face: 'D', type: 'photo', helpers: ['A'], stage: 'Inner box', after: 'D1', piece: 3 }
+];
+
+export const LOCK_TITLES = {
+  star: 'Trace the star', knot: 'The hidden knot', maze: 'Marble maze', globe: 'Snow globe',
+  dial: 'Family dial', wires: 'Tangled lights', merge: 'Christmas 2048', photo: 'Family photo'
+};
+
+// "The Twelve Days of Christmas" (traditional, 18th century).
+export const TWELVE_DAYS = [
+  { n: 2, name: 'Turtle doves' }, { n: 3, name: 'French hens' }, { n: 4, name: 'Calling birds' },
+  { n: 5, name: 'Golden rings' }, { n: 6, name: 'Geese a-laying' }, { n: 7, name: 'Swans a-swimming' },
+  { n: 8, name: 'Maids a-milking' }, { n: 9, name: 'Ladies dancing' }, { n: 10, name: 'Lords a-leaping' },
+  { n: 11, name: 'Pipers piping' }, { n: 12, name: 'Drummers drumming' }
+];
+
+const ORD = { 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: '8th', 9: '9th', 10: '10th', 11: '11th', 12: '12th' };
+
+// Four-option Christmas trivia for the marble maze exits.
+export const CHOICE_TRIVIA = [
+  ...[3, 5, 7, 8, 9].map((d) => {
+    const right = TWELVE_DAYS.find((x) => x.n === d).name;
+    const wrong = TWELVE_DAYS.filter((x) => x.n !== d && Math.abs(x.n - d) <= 4).slice(0, 3).map((x) => x.name);
+    return { q: `The gift on the ${ORD[d]} day of Christmas`, a: right, wrong };
+  }),
+  { q: "The name of the Grinch's dog", a: 'Max', wrong: ['Buddy', 'Rex', 'Scout'] },
+  { q: 'Where the McCallisters fly to in Home Alone', a: 'Paris', wrong: ['London', 'Rome', 'Madrid'] },
+  { q: 'What Ralphie wants in A Christmas Story', a: 'BB gun', wrong: ['Sled', 'Bike', 'Train set'] },
+  { q: 'The city Buddy travels to in Elf', a: 'New York', wrong: ['Chicago', 'Boston', 'Seattle'] }
+];
+
+// Number trivia for the snow globe.
+export const NUMBER_TRIVIA = [
+  { q: "How many reindeer are named in 'Twas the Night Before Christmas", a: 8 },
+  ...TWELVE_DAYS.filter((x) => [6, 7, 9, 10, 11, 12].includes(x.n)).map((x) => ({ q: `How many ${x.name.toLowerCase()} are in The Twelve Days of Christmas`, a: x.n }))
+];
+
+export const MERGE_TIERS = ['Tree', 'Wreath', 'Reindeer', 'Elf', 'Sleigh', 'Workshop', 'Mrs. Claus', 'Santa'];
+
+export async function loadContent(family) {
+  const res = await fetch(`content/${family}.json`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Could not load content/' + family + '.json');
+  const c = await res.json();
+  c.layout = c.layout || DEFAULT_LAYOUT;
+  return c;
+}
+
+function rotPick(pool, teamIndex, seed) {
+  if (!pool || !pool.length) return null;
+  const off = rng(seed + ':rot').int(pool.length);
+  return pool[(teamIndex + off) % pool.length];
+}
+
+export function codePieces(code, n) {
+  const s = String(code || '');
+  const out = [];
+  const base = Math.floor(s.length / n), extra = s.length % n;
+  let i = 0;
+  for (let k = 0; k < n; k++) { const len = base + (k < extra ? 1 : 0); out.push(s.slice(i, i + len)); i += len; }
+  return out;
+}
+
+function makeWires(r, skipRule1) {
+  // 5 strands, then apply the manual rules to find the right one.
+  const colors = r.shuffle(['Red', 'Gold', 'Blue', 'Green', 'White']);
+  for (let tries = 0; tries < 50; tries++) {
+    const strands = colors.map((color) => ({ color, bulbs: 2 + r.int(3), dark: false }));
+    const darkCount = r.pick([0, 1, 1, 2]);
+    r.shuffle([0, 1, 2, 3, 4]).slice(0, darkCount).forEach((i) => (strands[i].dark = true));
+    const count = (c) => strands.filter((s) => s.color === c).reduce((t, s) => t + s.bulbs, 0);
+    let answer, rule;
+    const darks = strands.map((s, i) => (s.dark ? i : -1)).filter((i) => i >= 0);
+    if (darks.length === 1 && !skipRule1) { answer = darks[0]; rule = 1; }
+    else if (count('Green') > count('Red')) { answer = strands.findIndex((s) => s.color === 'Gold'); rule = 2; }
+    else { answer = 4; rule = 3; }
+    if (rule === 3 && strands[4].color === 'Gold' && tries < 40) continue;
+    return { strands, answer, rule };
+  }
+}
+
+export function teamPlan(content, gameSeed, teamId, teamIndex) {
+  const seed = `${gameSeed}:${teamId}`;
+  const r = rng(seed);
+  const raw = content.pools || {};
+  const num = (x) => x && String(x.a).trim() !== '' && !isNaN(Number(x.a));
+  const pools = {
+    years: (raw.years || []).filter((x) => num(x) && String(x.a).replace(/\D/g, '').length >= 2),
+    smallNumbers: (raw.smallNumbers || []).filter((x) => num(x) && Number(x.a) >= 0 && Number(x.a) <= 99),
+    choices: (raw.choices || []).filter((x) => x && x.a && !/TODO/i.test(x.a) && (x.wrong || []).length >= 3),
+    photos: (raw.photos || []).filter((x) => x && x.src && x.a && !/TODO/i.test(x.a))
+  };
+  const plan = {};
+  const tags = r.shuffle(TAGS);
+  const pieces = codePieces(content.lockboxCode, 4);
+  content.layout.forEach((L, i) => {
+    const p = { tag: tags[i % tags.length] };
+    if (L.piece !== undefined) p.piece = pieces[L.piece];
+    const lr = rng(seed + ':' + L.id);
+    if (L.type === 'star') {
+      const items = lr.shuffle(TWELVE_DAYS.filter((x) => x.n <= 9)).slice(0, 4);
+      p.path = items.map((x) => x.n);
+      p.pathNames = items.map((x) => x.name);
+      p.studs = lr.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    } else if (L.type === 'knot') {
+      const q = rotPick(pools.smallNumbers, teamIndex, seed) || { q: 'How many reindeer pull the sleigh, not counting Rudolph', a: 8 };
+      const a = Number(q.a);
+      const lo = Math.max(0, a - lr.int(9));
+      const nums = Array.from({ length: 12 }, (_, k) => lo + k);
+      p.q = q.q; p.a = a; p.knots = lr.shuffle(nums);
+    } else if (L.type === 'maze') {
+      const t = pools.choices[teamIndex] || rotPick(CHOICE_TRIVIA, teamIndex, seed + 'maze');
+      p.q = t.q; p.a = t.a; p.exits = lr.shuffle([t.a, ...t.wrong.slice(0, 3)]);
+    } else if (L.type === 'globe') {
+      const t = rotPick(NUMBER_TRIVIA, teamIndex, seed + 'globe');
+      const others = lr.shuffle([t.a - 2, t.a - 1, t.a + 1, t.a + 2, t.a + 3].filter((x) => x > 0)).slice(0, 2);
+      p.q = t.q; p.a = t.a; p.options = lr.shuffle([t.a, ...others]);
+    } else if (L.type === 'dial') {
+      const q = rotPick(pools.years, teamIndex, seed) || { q: 'The year this family game was first played', a: '2026' };
+      p.q = q.q; p.a = String(q.a).replace(/\D/g, '');
+    } else if (L.type === 'wires') {
+      Object.assign(p, makeWires(lr, !!(content.wireException && content.wireException.applies)));
+    } else if (L.type === 'merge') {
+      p.target = content.mergeTarget || 8;
+    } else if (L.type === 'photo') {
+      const ph = rotPick(pools.photos, teamIndex, seed);
+      p.src = ph ? ph.src : null;
+      p.q = ph ? ph.q : 'Which lock is this?';
+      p.a = ph ? ph.a : 'The family photo';
+      p.options = lr.shuffle([p.a, ...((ph && ph.wrong) || ['Not this one', 'Nope', 'Try again'])].slice(0, 4));
+      p.order = (() => { let o; do { o = lr.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]); } while (o.every((v, k) => v === k)); return o; })();
+    }
+    plan[L.id] = p;
+  });
+  return plan;
+}
+
+// Text for the helper's manual page.
+export function manualPage(L, p, content) {
+  const exception = content.wireException;
+  switch (L.type) {
+    case 'star': return { title: 'Trace the star', lines: [
+      'The Lid has 9 brass studs, each with a number. Tell them to trace these in order, in one swipe:',
+      ...p.pathNames.map((n, i) => `${i + 1}. The number of ${n.toLowerCase()} in The Twelve Days of Christmas`) ] };
+    case 'knot': return { title: 'The hidden knot', lines: [
+      'The Front has 12 carved knots, each with a number. The right one opens the panel when held for 2 seconds.',
+      `Hold the knot carved with: ${p.q}.` ] };
+    case 'maze': return { title: 'Marble maze', lines: [
+      'The Drawer has a bell to roll into one of four exits. Each exit has a name.',
+      `The right exit: ${p.q}.` ] };
+    case 'globe': return { title: 'Snow globe', lines: [
+      'The Base has a snow globe. After a good shake, three numbers show through the snow.',
+      `The right number: ${p.q}.` ] };
+    case 'dial': return { title: 'Family dial', lines: [
+      'The Lid has a brass combination dial. Nothing on their screen says what to dial.',
+      `Engraved inside this page: "${p.q}."` ] };
+    case 'wires': return { title: 'Tangled lights', lines: [
+      'Have The Front describe their light strands, top to bottom. Do not show them this page. Use the first rule that fits:',
+      '1. If exactly one strand has a dark bulb, cut that strand.',
+      '2. Otherwise, if there are more green bulbs than red bulbs, cut the gold strand.',
+      '3. Otherwise, cut the bottom strand.',
+      ...(exception ? [`Family note: ${exception.text}`] : []) ] };
+    case 'photo': return { title: 'Family photo', lines: [
+      'The Base is unscrambling an old family photo. This is what it looks like when it is done.' ], image: p.src };
+    default: return null;
+  }
+}
