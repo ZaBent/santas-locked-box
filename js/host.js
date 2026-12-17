@@ -40,6 +40,8 @@ function answerFor(L, p) {
     case 'star': return p.path.join(' → ');
     case 'wires': return `${p.strands[p.answer].color} strand (${['top', '2nd', 'middle', '4th', 'bottom'][p.answer]})`;
     case 'merge': return 'Make Santa';
+    case 'timeline': return p.items.join(', ');
+    case 'photo': return p.q ? String(p.a) : 'Slide it whole';
     default: return String(p.a);
   }
 }

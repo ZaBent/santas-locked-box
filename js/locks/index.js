@@ -6,5 +6,6 @@ import dial from './dial.js';
 import wires from './wires.js';
 import merge from './merge.js';
 import photo from './photo.js';
+import timeline from './timeline.js';
 
-export const LOCKS = { star, knot, maze, globe, dial, wires, merge, photo };
+export const LOCKS = { star, knot, maze, globe, dial, wires, merge, photo, timeline };

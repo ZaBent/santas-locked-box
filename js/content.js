@@ -26,7 +26,7 @@ export const DEFAULT_LAYOUT = [
 ];
 
 export const LOCK_TITLES = {
-  star: 'Trace the star', knot: 'The hidden knot', maze: 'Marble maze', globe: 'Snow globe',
+  star: 'Trace the star', knot: 'Ornament hunt', timeline: 'Family timeline', maze: 'Marble maze', globe: 'Snow globe',
   dial: 'Family dial', wires: 'Tangled lights', merge: 'Christmas 2048', photo: 'Family photo'
 };
 
@@ -65,7 +65,13 @@ export async function loadContent(family) {
   const res = await fetch(`content/${family}.json`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Could not load content/' + family + '.json');
   const c = await res.json();
-  c.layout = c.layout || DEFAULT_LAYOUT;
+  if (!c.layout) {
+    // Add the family timeline to The Lid when the content has an ordering question.
+    const hasOrder = ((c.pools && c.pools.orders) || []).some((o) => o && Array.isArray(o.items) && o.items.length >= 3);
+    c.layout = hasOrder
+      ? DEFAULT_LAYOUT.map((L) => (L.id === 'A2' ? { ...L, piece: undefined } : L)).concat([{ id: 'A3', face: 'A', type: 'timeline', helpers: [], stage: 'Inner box', after: 'A2', piece: 0 }])
+      : DEFAULT_LAYOUT;
+  }
   return c;
 }
 
@@ -111,6 +117,7 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
     years: (raw.years || []).filter((x) => num(x) && String(x.a).replace(/\D/g, '').length >= 2),
     smallNumbers: (raw.smallNumbers || []).filter((x) => num(x) && Number(x.a) >= 0 && Number(x.a) <= 99),
     choices: (raw.choices || []).filter((x) => x && x.a && !/TODO/i.test(x.a) && (x.wrong || []).length >= 3),
+    orders: (raw.orders || []).filter((x) => x && Array.isArray(x.items) && x.items.length >= 3),
     photos: (raw.photos || []).filter((x) => x && x.src && !(x.q && (!x.a || /TODO/i.test(x.a))))
   };
   const plan = {};
@@ -145,6 +152,10 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
       Object.assign(p, makeWires(lr, !!(content.wireException && content.wireException.applies)));
     } else if (L.type === 'merge') {
       p.target = content.mergeTarget || 8;
+    } else if (L.type === 'timeline') {
+      const o = rotPick(pools.orders, teamIndex, seed);
+      p.q = o.q; p.items = o.items.slice();
+      do { p.start = lr.shuffle(p.items); } while (p.start.every((x, k) => x === p.items[k]));
     } else if (L.type === 'photo') {
       const ph = rotPick(pools.photos, teamIndex, seed);
       p.src = ph ? ph.src : null;
@@ -173,9 +184,9 @@ export function manualPage(L, p, content) {
     case 'star': return { title: 'Trace the star', lines: [
       'The Lid has 9 brass studs, each with a number. Tell them to trace these in order, in one swipe:',
       ...p.pathNames.map((n, i) => `${i + 1}. The number of ${n.toLowerCase()} in The Twelve Days of Christmas`) ] };
-    case 'knot': return { title: 'The hidden knot', lines: [
-      'The Front has 12 carved knots, each with a number. The right one opens the panel when held for 2 seconds.',
-      `Hold the knot carved with: ${p.q}.` ] };
+    case 'knot': return { title: 'Ornament hunt', lines: [
+      'The Front has a tree with 12 numbered ornaments. The right one opens the panel when held for 2 seconds.',
+      `Hold the ornament numbered with: ${p.q}.` ] };
     case 'maze': return { title: 'Marble maze', lines: [
       'The Drawer has a bell to roll into one of four exits. Each exit has a name.',
       `The right exit: ${p.q}.` ] };
