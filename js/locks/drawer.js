@@ -21,14 +21,14 @@ export default {
       <div id="drawer" style="position:absolute;left:18%;right:18%;top:40%;height:20%;border-radius:6px;background:linear-gradient(#A12B3B,#7A1C29);box-shadow:0 0 0 2px rgba(242,193,78,.7);transition:transform .5s cubic-bezier(.2,.8,.2,1);display:grid;place-items:center">
         <span style="width:16%;height:22%;border-radius:4px;background:linear-gradient(#FFE7A3,#B8862B)"></span>
       </div>
-      <button id="key" aria-label="Take the brass key" style="position:absolute;left:50%;top:50%;width:46%;height:24%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;border:0;background:none;transition:opacity .4s .35s, transform .4s .35s">
+      <button id="drawerkey" aria-label="Take the brass key" style="position:absolute;left:50%;top:50%;width:46%;height:24%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;border:0;background:none;transition:opacity .4s .35s, transform .4s .35s">
         <svg viewBox="0 0 120 50" width="100%" height="100%" aria-hidden="true"><circle cx="24" cy="25" r="18" fill="#F2C14E"/><circle cx="24" cy="25" r="8" fill="#7A1C29"/><rect x="40" y="20" width="72" height="10" rx="3" fill="#F2C14E"/><rect x="92" y="30" width="7" height="12" fill="#F2C14E"/><rect x="104" y="30" width="6" height="9" fill="#F2C14E"/></svg>
       </button>
     </div>`);
     el.append(box);
     const hint = h(`<p class="muted" style="text-align:center;font-size:14px">${tilt ? 'Hold it tipped for a moment.' : 'One firm swipe.'}</p>`);
     el.append(hint);
-    const drawer = box.querySelector('#drawer'), key = box.querySelector('#key');
+    const drawer = box.querySelector('#drawer'), key = box.querySelector('#drawerkey');
     const want = DIRS[p.dir] || DIRS.left;
     let open = false, base = null, heldSince = 0, lastRattle = 0;
 

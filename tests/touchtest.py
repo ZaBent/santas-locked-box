@@ -87,10 +87,10 @@ with sync_playwright() as pw:
     box = pg.locator(V + '.stage div[style*="aspect-ratio:1"]').first; bx2, by2 = center(box)
     wrong = (-vec[0], -vec[1])
     drag([(bx2, by2), (bx2 + wrong[0], by2 + wrong[1])]); pg.wait_for_timeout(400)
-    results['drawer stays shut on wrong swipe'] = pg.locator(V + '#key').evaluate('k => getComputedStyle(k).opacity') == '0'
+    results['drawer stays shut on wrong swipe'] = pg.locator(V + '#drawerkey').evaluate('k => getComputedStyle(k).opacity') == '0'
     drag([(bx2, by2), (bx2 + vec[0], by2 + vec[1])]); pg.wait_for_timeout(1200)
     pg.screenshot(path='/tmp/drawer-open.png')
-    pg.locator(V + '#key').tap(); results['drawer swipe + key'] = cont()
+    pg.locator(V + '#drawerkey').tap(); results['drawer swipe + key'] = cont()
     # A2 dial: tap arrows
     tab('The Lid')
     digits = ans['Family dial']
