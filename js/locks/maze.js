@@ -2,7 +2,8 @@ import { h, esc } from '../ui.js';
 import { sfx, haptic, motion } from '../fx.js';
 
 // Tilt the phone (or drag) to roll a bell into the right one of four named exits.
-const WALLS = [[0.3, 0.22, 0.4, 0.045], [0.3, 0.735, 0.4, 0.045], [0.22, 0.3, 0.045, 0.4], [0.735, 0.3, 0.045, 0.4]];
+// Four bars around the middle with wide gaps at each corner so the bell can roll out to the exits.
+const WALLS = [[0.37, 0.22, 0.26, 0.045], [0.37, 0.735, 0.26, 0.045], [0.22, 0.37, 0.045, 0.26], [0.735, 0.37, 0.045, 0.26]];
 const POCKETS = [[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]];
 const R = 0.045;
 
@@ -46,7 +47,7 @@ export default {
         const sp = Math.hypot(vx, vy); if (sp > 1.4) { vx *= 1.4 / sp; vy *= 1.4 / sp; }
         x += vx * dt; y += vy * dt;
         collide();
-        POCKETS.forEach(([px, py], i) => { if (!busy && Math.hypot(x - px, y - py) < 0.05) drop(i, px, py); });
+        POCKETS.forEach(([px, py], i) => { if (!busy && Math.hypot(x - px, y - py) < 0.075) drop(i, px, py); });
       }
       const w = arena.clientWidth;
       ball.style.transform = `translate(${(x - R) * w}px, ${(y - R) * w}px)`;

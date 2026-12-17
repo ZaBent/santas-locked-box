@@ -50,12 +50,35 @@ export const CHOICE_TRIVIA = [
   { q: "The name of the Grinch's dog", a: 'Max', wrong: ['Buddy', 'Rex', 'Scout'] },
   { q: 'Where the McCallisters fly to in Home Alone', a: 'Paris', wrong: ['London', 'Rome', 'Madrid'] },
   { q: 'What Ralphie wants in A Christmas Story', a: 'BB gun', wrong: ['Sled', 'Bike', 'Train set'] },
-  { q: 'The city Buddy travels to in Elf', a: 'New York', wrong: ['Chicago', 'Boston', 'Seattle'] }
+  { q: 'The city Buddy travels to in Elf', a: 'New York', wrong: ['Chicago', 'Boston', 'Seattle'] },
+  // Movies & TV
+  { q: "The angel who earns his wings in It's a Wonderful Life", a: 'Clarence', wrong: ['Gabriel', 'Harold', 'Walter'] },
+  { q: "George Bailey's hometown in It's a Wonderful Life", a: 'Bedford Falls', wrong: ['Stars Hollow', 'Mayberry', 'Pine Valley'] },
+  { q: 'The family name in Christmas Vacation', a: 'Griswold', wrong: ['McCallister', 'Parker', 'Hopper'] },
+  { q: 'The building in Die Hard', a: 'Nakatomi Plaza', wrong: ['Wayne Tower', 'Stark Tower', 'Oscorp Tower'] },
+  { q: 'The store where Kris Kringle works in Miracle on 34th Street', a: "Macy's", wrong: ['Sears', "Bloomingdale's", 'Saks'] },
+  { q: 'The first gift of Christmas in The Polar Express', a: 'Sleigh bell', wrong: ['Snow globe', 'Ornament', 'Candy cane'] },
+  { q: 'The elf who wants to be a dentist in the Rudolph TV special', a: 'Hermey', wrong: ['Bumble', 'Yukon', 'Sam'] },
+  { q: "What Frosty the Snowman's nose is made of", a: 'Button', wrong: ['Carrot', 'Coal', 'Cherry'] },
+  // Music
+  { q: "Who sings All I Want for Christmas Is You", a: 'Mariah Carey', wrong: ['Whitney Houston', 'Celine Dion', 'Christina Aguilera'] },
+  { q: 'Who had the classic hit Blue Christmas', a: 'Elvis Presley', wrong: ['Johnny Cash', 'Frank Sinatra', 'Dean Martin'] },
+  { q: "Who sings Rockin' Around the Christmas Tree", a: 'Brenda Lee', wrong: ['Patsy Cline', 'Connie Francis', 'Wanda Jackson'] },
+  { q: 'Who wrote White Christmas', a: 'Irving Berlin', wrong: ['Cole Porter', 'George Gershwin', 'Johnny Marks'] },
+  { q: 'Who sings Jingle Bell Rock', a: 'Bobby Helms', wrong: ['Chuck Berry', 'Bill Haley', 'Buddy Holly'] },
+  { q: 'The band behind Last Christmas', a: 'Wham!', wrong: ['Duran Duran', 'Culture Club', 'Tears for Fears'] },
+  { q: 'Who sings Feliz Navidad', a: 'José Feliciano', wrong: ['Ricky Martin', 'Julio Iglesias', 'Carlos Santana'] },
+  { q: 'Who sings A Holly Jolly Christmas', a: 'Burl Ives', wrong: ['Gene Autry', 'Andy Williams', 'Nat King Cole'] },
+  { q: "Who sings It's the Most Wonderful Time of the Year", a: 'Andy Williams', wrong: ['Perry Como', 'Johnny Mathis', 'Bing Crosby'] },
+  { q: 'Who had the original hit Rudolph the Red-Nosed Reindeer in 1949', a: 'Gene Autry', wrong: ['Bing Crosby', 'Perry Como', 'Roy Rogers'] }
 ];
 
 // Number trivia for the snow globe.
 export const NUMBER_TRIVIA = [
   { q: "How many reindeer are named in 'Twas the Night Before Christmas", a: 8 },
+  { q: "How many sizes the Grinch's heart grew", a: 3 },
+  { q: 'How old Kevin is in Home Alone', a: 8 },
+  { q: "How many reindeer pull Santa's sleigh in the Rudolph TV special, counting Rudolph", a: 9 },
   ...TWELVE_DAYS.filter((x) => [6, 7, 9, 10, 11, 12].includes(x.n)).map((x) => ({ q: `How many ${x.name.toLowerCase()} are in The Twelve Days of Christmas`, a: x.n }))
 ];
 
@@ -133,7 +156,7 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
       p.pathNames = items.map((x) => x.name);
       p.studs = lr.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     } else if (L.type === 'knot') {
-      const q = rotPick(pools.smallNumbers, teamIndex, seed) || { q: 'How many reindeer pull the sleigh, not counting Rudolph', a: 8 };
+      const q = pools.smallNumbers[teamIndex] || rotPick(NUMBER_TRIVIA, teamIndex, seed + 'orn');
       const a = Number(q.a);
       const lo = Math.max(0, a - lr.int(9));
       const nums = Array.from({ length: 12 }, (_, k) => lo + k);

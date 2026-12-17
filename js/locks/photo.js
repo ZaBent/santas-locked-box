@@ -26,7 +26,7 @@ export default {
       board.append(t);
       tiles[piece] = t;
     }
-    const last = h(`<div style="position:absolute;left:66.6667%;top:66.6667%;width:33.3333%;height:33.3333%;background-size:300% 300%;background-position:100% 100%;opacity:0;transition:opacity .5s ease"></div>`);
+    const last = h(`<div style="position:absolute;left:66.6667%;top:66.6667%;width:33.3333%;height:33.3333%;background-size:300% 300%;background-position:100% 100%;opacity:0;pointer-events:none;transition:opacity .5s ease"></div>`);
     board.append(last);
     function paintSrc() { [...tiles, last].forEach((t) => (t.style.backgroundImage = `url("${src}")`)); }
     function layout() {
