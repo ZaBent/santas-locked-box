@@ -127,6 +127,7 @@ with sync_playwright() as pw:
         if after != before: moved = True
         before = after
     results['2048 swipes move tiles'] = moved
+    pg.screenshot(path='/tmp/board2048.png')
     pg.evaluate('window.__slb.testSolve()'); pg.wait_for_timeout(1200); cont()
 
     # D2 slider: tap every tile next to the gap, including whatever sits in the bottom-right corner

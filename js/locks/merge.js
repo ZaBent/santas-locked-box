@@ -32,7 +32,7 @@ export default {
     function paint(t) {
       const a = TIER_ART[t.v];
       t.el.style.background = a.bg; t.el.style.color = a.fg;
-      t.el.innerHTML = `<svg viewBox="0 0 40 40" style="width:58%;height:58%" aria-hidden="true">${a.icon}</svg><span style="font-size:11px;font-weight:700;line-height:1">${MERGE_TIERS[t.v]}</span>`;
+      t.el.innerHTML = `<img src="${a.img}" alt="" draggable="false" style="width:62%;height:62%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))"><span style="font-size:11px;font-weight:700;line-height:1">${MERGE_TIERS[t.v]}</span>`;
       t.el.setAttribute('aria-label', MERGE_TIERS[t.v]);
     }
     function layoutBg() {

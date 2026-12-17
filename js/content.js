@@ -84,7 +84,7 @@ export const NUMBER_TRIVIA = [
   ...TWELVE_DAYS.filter((x) => [6, 7, 9, 10, 11, 12].includes(x.n)).map((x) => ({ q: `How many ${x.name.toLowerCase()} are in The Twelve Days of Christmas`, a: x.n }))
 ];
 
-export const MERGE_TIERS = ['Tree', 'Wreath', 'Reindeer', 'Elf', 'Sleigh', 'Workshop', 'Mrs. Claus', 'Santa'];
+export const MERGE_TIERS = ['Tree', 'Gift', 'Bell', 'Snowman', 'Reindeer', 'Sleigh', 'Mrs. Claus', 'Santa'];
 
 export async function loadContent(family) {
   const res = await fetch(`content/${family}.json`, { cache: 'no-store' });
