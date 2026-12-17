@@ -42,7 +42,8 @@ function myTeam() {
 function lockState(team, L) {
   const solved = state.solved && state.solved[team.tid] || {};
   if (solved[L.id]) return 'solved';
-  if (L.after && !solved[L.after]) return 'locked';
+  const after = [].concat(L.after || []);
+  if (after.some((a) => !solved[a])) return 'locked';
   return 'active';
 }
 function memberName(team, face) {
@@ -256,9 +257,13 @@ function renderFace(body, team, p, face, L) {
     return;
   }
   if (st === 'locked') {
-    const prev = content.layout.find((x) => x.id === L.after);
+    const solvedNow = (state.solved && state.solved[team.tid]) || {};
+    const prevId = [].concat(L.after).find((a) => !solvedNow[a]);
+    const prev = content.layout.find((x) => x.id === prevId);
     const el = h(`<div class="panel center" style="align-items:center;text-align:center">
-      <h2>Still locked</h2><p class="muted">Opens when ${FACES[prev.face].name} solves ${LOCK_TITLES[prev.type]} (${esc(memberName(team, prev.face))}).</p>
+      <h2>Still locked</h2><p class="muted">${prev.type === 'drawer'
+        ? `This lock needs the brass key from ${FACES[prev.face].name}'s secret drawer. Ask ${esc(memberName(team, prev.face))} to find it.`
+        : `Opens when ${FACES[prev.face].name} solves ${LOCK_TITLES[prev.type]} (${esc(memberName(team, prev.face))}).`}</p>
       <form id="tagf" style="display:flex;gap:8px;width:100%"><input class="field" style="border-color:var(--gold);font-size:16px" placeholder="Have their gift tag?" id="tagin"><button class="btn gold small" style="height:56px">Open</button></form></div>`);
     body.append(el);
     el.querySelector('#tagf').onsubmit = (e) => {

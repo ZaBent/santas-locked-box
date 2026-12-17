@@ -79,6 +79,18 @@ with sync_playwright() as pw:
     results['globe rub + tap'] = cont()
 
     print('so far', results); pg.screenshot(path='/tmp/predial.png')
+    # B3 secret drawer: swipe the right way (tilt is off in tests), then tap the key
+    tab('The Front')
+    pg.screenshot(path='/tmp/drawer-before.png')
+    d = ans['Secret drawer']
+    vec = {'left': (-150, 0), 'right': (150, 0), 'up': (0, -150), 'down': (0, 150)}[d.split('swipe ')[1].rstrip(')')]
+    box = pg.locator(V + '.stage div[style*="aspect-ratio:1"]').first; bx2, by2 = center(box)
+    wrong = (-vec[0], -vec[1])
+    drag([(bx2, by2), (bx2 + wrong[0], by2 + wrong[1])]); pg.wait_for_timeout(400)
+    results['drawer stays shut on wrong swipe'] = pg.locator(V + '#key').evaluate('k => getComputedStyle(k).opacity') == '0'
+    drag([(bx2, by2), (bx2 + vec[0], by2 + vec[1])]); pg.wait_for_timeout(1200)
+    pg.screenshot(path='/tmp/drawer-open.png')
+    pg.locator(V + '#key').tap(); results['drawer swipe + key'] = cont()
     # A2 dial: tap arrows
     tab('The Lid')
     digits = ans['Family dial']

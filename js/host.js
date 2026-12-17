@@ -41,6 +41,7 @@ function answerFor(L, p) {
     case 'wires': return `${p.strands[p.answer].color} strand (${['top', '2nd', 'middle', '4th', 'bottom'][p.answer]})`;
     case 'merge': return 'Make Santa';
     case 'timeline': return p.items.join(', ');
+    case 'drawer': return { left: 'Tip left (swipe left)', right: 'Tip right (swipe right)', away: 'Tip forward (swipe up)', toward: 'Tip back (swipe down)' }[p.dir];
     case 'photo': return p.q ? String(p.a) : 'Slide it whole';
     default: return String(p.a);
   }

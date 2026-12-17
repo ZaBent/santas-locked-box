@@ -19,14 +19,16 @@ export const DEFAULT_LAYOUT = [
   { id: 'B1', face: 'B', type: 'knot', helpers: ['A'], stage: 'Outer box' },
   { id: 'C1', face: 'C', type: 'maze', helpers: ['D'], stage: 'Outer box' },
   { id: 'D1', face: 'D', type: 'globe', helpers: ['B'], stage: 'Outer box' },
-  { id: 'A2', face: 'A', type: 'dial', helpers: ['B'], stage: 'Inner box', after: 'A1', piece: 0 },
-  { id: 'B2', face: 'B', type: 'wires', helpers: ['D'], stage: 'Inner box', after: 'B1', piece: 1 },
+  { id: 'B3', face: 'B', type: 'drawer', helpers: ['C'], stage: 'Inner box', after: 'B1' },
+  // The Lid's dial needs the brass key from The Front's secret drawer.
+  { id: 'A2', face: 'A', type: 'dial', helpers: ['B'], stage: 'Inner box', after: ['A1', 'B3'], piece: 0 },
+  { id: 'B2', face: 'B', type: 'wires', helpers: ['D'], stage: 'Inner box', after: 'B3', piece: 1 },
   { id: 'C2', face: 'C', type: 'merge', helpers: [], stage: 'Inner box', after: 'C1', piece: 2 },
   { id: 'D2', face: 'D', type: 'photo', helpers: ['A'], stage: 'Inner box', after: 'D1', piece: 3 }
 ];
 
 export const LOCK_TITLES = {
-  star: 'Trace the star', knot: 'Ornament hunt', timeline: 'Family timeline', maze: 'Marble maze', globe: 'Snow globe',
+  star: 'Trace the star', knot: 'Ornament hunt', timeline: 'Family timeline', drawer: 'Secret drawer', maze: 'Marble maze', globe: 'Snow globe',
   dial: 'Family dial', wires: 'Tangled lights', merge: 'Christmas 2048', photo: 'Family photo'
 };
 
@@ -175,6 +177,8 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
       Object.assign(p, makeWires(lr, !!(content.wireException && content.wireException.applies)));
     } else if (L.type === 'merge') {
       p.target = content.mergeTarget || 8;
+    } else if (L.type === 'drawer') {
+      p.dir = lr.pick(['left', 'right', 'away', 'toward']);
     } else if (L.type === 'timeline') {
       const o = rotPick(pools.orders, teamIndex, seed);
       p.q = o.q; p.items = o.items.slice();
@@ -210,6 +214,13 @@ export function manualPage(L, p, content) {
     case 'knot': return { title: 'Ornament hunt', lines: [
       'The Front has a tree with 12 numbered ornaments. The right one opens the panel when held for 2 seconds.',
       `Hold the ornament numbered with: ${p.q}.` ] };
+    case 'drawer': {
+      const how = { left: ['to the left', 'swipe left'], right: ['to the right', 'swipe right'], away: ['forward, top away from them', 'swipe up'], toward: ['back, top toward them', 'swipe down'] }[p.dir];
+      return { title: 'Secret drawer', lines: [
+        'The Front has a hidden drawer with a brass key inside. The Lid needs that key.',
+        `Tell them to tip their phone ${how[0]} and hold it there. (Or, if tilting is off: ${how[1]} across the panel.)`,
+        'Tipping the wrong way just rattles the drawer.' ] };
+    }
     case 'maze': return { title: 'Marble maze', lines: [
       'The Drawer has a bell to roll into one of four exits. Each exit has a name.',
       `The right exit: ${p.q}.` ] };
