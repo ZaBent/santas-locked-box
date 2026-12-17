@@ -249,7 +249,10 @@ function renderFace(body, team, p, face, L) {
       <button class="btn gold" id="next" style="width:100%">Continue</button>
     </div>`);
     body.append(el);
-    el.querySelector('#next').onclick = () => { ack.add(team.tid + L.id); saveAck(); sfx.tick(); render(); };
+    // Ignore taps for a moment so the finger that solved the lock doesn't also hit Continue.
+    const next = el.querySelector('#next');
+    next.disabled = true; setTimeout(() => (next.disabled = false), 700);
+    next.onclick = () => { ack.add(team.tid + L.id); saveAck(); sfx.tick(); render(); };
     return;
   }
   if (st === 'locked') {
@@ -270,8 +273,11 @@ function renderFace(body, team, p, face, L) {
   const impl = LOCKS[L.type];
   window.__slb.mounts = (window.__slb.mounts || 0) + 1;
   let frozen = false;
+  const saveKey = `slb-lock:${gameId}:${state.seed}:${team.tid}:${L.id}`;
   return impl.mount(stage, {
     p: lp, L, content,
+    saved: () => { try { return JSON.parse(localStorage.getItem(saveKey)); } catch { return null; } },
+    save: (v) => { try { localStorage.setItem(saveKey, JSON.stringify(v)); } catch {} },
     solve: () => solveLock(team, L),
     fail: (msg, secs = 5) => {
       if (frozen) return;

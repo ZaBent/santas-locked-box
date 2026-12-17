@@ -47,8 +47,14 @@ function answerFor(L, p) {
 }
 
 function todoWarnings() {
-  const s = JSON.stringify(content.pools || {}) + (content.lockboxCode || '');
-  return /TODO/i.test(s) ? 'Some family answers in the content file still say TODO.' : '';
+  const pools = content.pools || {};
+  const all = Object.values(pools).flat();
+  const madeUp = all.filter((x) => x && x.madeUp).length;
+  const todo = /TODO/i.test(JSON.stringify(pools) + (content.lockboxCode || ''));
+  const out = [];
+  if (madeUp) out.push(`This game still uses ${madeUp} made-up test answer${madeUp > 1 ? 's' : ''}. Fine for practice; swap in real ones before the party.`);
+  if (todo) out.push('Some family answers in the content file still say TODO.');
+  return out.join(' ');
 }
 
 function render() {

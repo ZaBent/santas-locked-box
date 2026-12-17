@@ -3,13 +3,14 @@ import { sfx, haptic } from '../fx.js';
 
 // Put family names or events in order. Whole team helps from memory.
 export default {
-  mount(el, { p, solve, fail }) {
+  mount(el, { p, solve, fail, saved, save }) {
     el.append(h(`<p class="muted">${esc(p.q)}. Move each one up or down until the order is right, then check. Everyone on your team can help.</p>`));
     const list = h(`<div class="card" style="gap:6px;padding:12px"></div>`);
     el.append(list);
     const btn = h(`<button class="btn gold" style="width:100%;margin-top:14px">Check the order</button>`);
     el.append(btn);
-    let items = p.start.slice();
+    const prev = saved && saved();
+    let items = prev && prev.length === p.items.length ? prev : p.start.slice();
     const arrow = (d) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="${d ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'}"/></svg>`;
     function draw(moved) {
       list.innerHTML = '';
@@ -27,7 +28,7 @@ export default {
     }
     function move(i, d) {
       const j = i + d; if (j < 0 || j >= items.length) return;
-      [items[i], items[j]] = [items[j], items[i]]; sfx.tick(); haptic(6); draw(j);
+      [items[i], items[j]] = [items[j], items[i]]; sfx.tick(); haptic(6); draw(j); save && save(items);
     }
     function check() {
       const right = items.filter((x, i) => x === p.items[i]).length;

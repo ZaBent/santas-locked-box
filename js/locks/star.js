@@ -4,7 +4,7 @@ import { sfx, haptic } from '../fx.js';
 // Swipe (or tap) a path across 9 numbered brass studs.
 export default {
   mount(el, { p, solve, fail }) {
-    el.append(h(`<p class="muted">Nine brass studs are set into the lid. Trace the right ones in order, in one swipe. Your manual-holder knows the path.</p>`));
+    el.append(h(`<p class="muted">Nine brass studs are set into the lid. Tap the right ones in order and a star traces between them. Your manual-holder knows the order.</p>`));
     const board = h(`<div style="position:relative;aspect-ratio:1;border-radius:22px;border:3px solid var(--gold);background:radial-gradient(circle at 30% 20%, #B3202E, #6E1019 75%);box-shadow:inset 0 2px 22px rgba(0,0,0,.5);touch-action:none">
       <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" aria-hidden="true"><polyline id="line" fill="none" stroke="#F2C14E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg>
       <div id="grid" style="position:absolute;inset:8%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center"></div>
@@ -38,9 +38,8 @@ export default {
       if (seq.length === p.path.length && seq.every((n, i) => n === p.path[i])) solve();
       else { fail('The lid stays shut. Try another path.', 3); seq = []; setTimeout(redraw, 300); }
     };
-    board.addEventListener('pointerdown', (e) => { e.preventDefault(); drawing = true; board.setPointerCapture(e.pointerId); const n = hit(e.clientX, e.clientY); if (n) add(n); });
-    board.addEventListener('pointermove', (e) => { if (!drawing) return; const n = hit(e.clientX, e.clientY); if (n) add(n); });
-    board.addEventListener('pointerup', () => { drawing = false; check(); });
+    // Tap studs one at a time (a swipe would cross studs in between and add them by accident).
+    board.addEventListener('pointerdown', (e) => { e.preventDefault(); const n = hit(e.clientX, e.clientY); if (n) { add(n); check(); } });
     controls.querySelector('#reset').onclick = () => { seq = []; redraw(); sfx.tick(); };
     const onResize = () => redraw();
     window.addEventListener('resize', onResize);

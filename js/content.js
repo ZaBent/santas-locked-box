@@ -205,7 +205,7 @@ export function manualPage(L, p, content) {
   const exception = content.wireException;
   switch (L.type) {
     case 'star': return { title: 'Trace the star', lines: [
-      'The Lid has 9 brass studs, each with a number. Tell them to trace these in order, in one swipe:',
+      'The Lid has 9 brass studs, each with a number. Tell them to tap these in order:',
       ...p.pathNames.map((n, i) => `${i + 1}. The number of ${n.toLowerCase()} in The Twelve Days of Christmas`) ] };
     case 'knot': return { title: 'Ornament hunt', lines: [
       'The Front has a tree with 12 numbered ornaments. The right one opens the panel when held for 2 seconds.',

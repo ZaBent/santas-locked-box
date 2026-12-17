@@ -10,7 +10,7 @@ body {
   font-family: var(--body); color: var(--cream); background-color: var(--green);
   background-image: radial-gradient(circle, rgba(255,248,238,.28) 1.5px, transparent 2px), radial-gradient(circle, rgba(255,248,238,.16) 1px, transparent 1.5px);
   background-size: 46px 46px, 23px 23px; background-position: 0 0, 11px 17px;
-  -webkit-user-select: none; user-select: none; -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-font-smoothing: antialiased;
 }
 button, input { font: inherit; }
 button { cursor: pointer; }

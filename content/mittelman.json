@@ -5,18 +5,19 @@
   "finalMessage": "Show this screen to Zach to claim your prize!",
   "pools": {
     "years": [
-      { "q": "The year [MOM] and [DAD] got married", "a": "TODO" },
-      { "q": "The house number of the Cherry Hill house", "a": "TODO" }
+      { "q": "The year Mom and Dad Mittelman got married", "a": "1984", "madeUp": true },
+      { "q": "The house number of the Cherry Hill house", "a": "1427", "madeUp": true }
     ],
     "smallNumbers": [
-      { "q": "How many siblings Oma has", "a": "TODO" },
-      { "q": "How many years the family had Jay Jay", "a": "TODO" }
+      { "q": "How many siblings Oma has", "a": 5, "madeUp": true },
+      { "q": "How many years the family had Jay Jay", "a": 12, "madeUp": true }
     ],
     "choices": [
-      { "q": "PapPap's first car", "a": "TODO", "wrong": ["TODO wrong answer 1", "TODO wrong answer 2", "TODO wrong answer 3"] }
+      { "q": "PapPap's first car", "a": "Ford Mustang", "wrong": ["Chevy Impala", "Buick Skylark", "Dodge Charger"], "madeUp": true }
     ],
-    "photos": [
-      { "src": "content/photos/mittelman-1.jpg", "q": "Who is this?", "a": "TODO", "wrong": ["TODO wrong name 1", "TODO wrong name 2", "TODO wrong name 3"] }
+    "photos": [],
+    "orders": [
+      { "q": "Mom and Dad Mittelman's kids, oldest to youngest", "items": ["Alex", "Blake", "Casey", "Drew"], "madeUp": true }
     ]
   }
 }

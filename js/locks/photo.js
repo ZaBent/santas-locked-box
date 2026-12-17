@@ -5,7 +5,7 @@ import { defaultPhotoSvg } from '../art.js';
 // Classic 3x3 sliding puzzle of a family photo: one empty space, slide tiles until the picture is whole.
 // If the content gives a question, it's asked once the picture is complete.
 export default {
-  mount(el, { p, solve, fail }) {
+  mount(el, { p, solve, fail, saved, save }) {
     const fallback = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(defaultPhotoSvg().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
     let src = p.src || fallback;
     el.append(h(`<p class="muted">An old family photo got scrambled. Tap a square next to the empty space to slide it. Your manual-holder can see the finished picture.</p>`));
@@ -16,8 +16,9 @@ export default {
     const quiz = h(`<div class="card" style="display:none"><b style="font-family:var(--display);font-size:21px">${esc(p.q || '')}</b><div id="opts" style="display:grid;gap:8px"></div></div>`);
     el.append(quiz);
 
-    let order = p.order.slice(); // order[slot] = piece; piece 8 is the blank
-    let done = false, count = 0;
+    const prev = saved && saved();
+    let order = prev && prev.order && prev.order.length === 9 ? prev.order : p.order.slice(); // order[slot] = piece; piece 8 is the blank
+    let done = false, count = (prev && prev.count) || 0;
     const tiles = [];
     for (let piece = 0; piece < 8; piece++) {
       const r = Math.floor(piece / 3), c = piece % 3;
@@ -43,7 +44,7 @@ export default {
       if (!adj) { haptic(5); return; }
       [order[slot], order[blank]] = [order[blank], order[slot]];
       count++; moves.querySelector('#mv').textContent = count;
-      sfx.tick(); haptic(8); layout();
+      sfx.tick(); haptic(8); layout(); save && save({ order, count });
       if (order.every((v, i) => v === i)) finish();
     }
     function finish() {
@@ -64,7 +65,7 @@ export default {
       }, 180);
     }
     if (p.src) { const probe = new Image(); probe.onerror = () => { src = fallback; paintSrc(); }; probe.src = p.src; }
-    paintSrc(); layout();
+    paintSrc(); layout(); moves.querySelector('#mv').textContent = count;
     return {
       destroy() {},
       testSolve() {

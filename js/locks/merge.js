@@ -7,7 +7,7 @@ import { MERGE_TIERS } from '../content.js';
 const N = 4, GAP = 8;
 
 export default {
-  mount(el, { p, solve }) {
+  mount(el, { p, solve, saved, save }) {
     const goal = Math.min(p.target || 8, MERGE_TIERS.length) - 1;
     el.append(h(`<p class="muted">Swipe to slide everything. Two of a kind become something new. Keep merging until you make Santa.</p>`));
     const board = h(`<div style="position:relative;aspect-ratio:1;border-radius:18px;background:#07251A;border:3px solid var(--red);touch-action:none;overflow:hidden"></div>`);
@@ -94,7 +94,7 @@ export default {
           if (b.v > bestTier) { bestTier = b.v; best.querySelector('#best').textContent = MERGE_TIERS[b.v]; sfx.chime(); haptic([15, 20, 30]); }
         });
         if (merged.length) haptic(8);
-        spawn(); busy = false;
+        spawn(); busy = false; persist();
         if (bestTier >= goal) { won = true; setTimeout(solve, 700); return; }
         if (!canMove()) stuck();
       }, 115);
@@ -112,12 +112,14 @@ export default {
       const sorted = tiles.slice().sort((a, b) => b.v - a.v);
       sorted.forEach((t, i) => { const r = Math.floor(i / N); const c = r % 2 ? N - 1 - (i % N) : i % N; t.r = r; t.c = c; place(t); });
       const btn = bar.querySelector('#shake'); btn.textContent = 'Snow globe used'; btn.disabled = true; btn.classList.remove('shake');
+      persist();
     }
+    function persist() { save && save({ tiles: tiles.filter((t) => !t.dead).map((t) => [t.v, t.r, t.c]), shakes, bestTier }); }
     function fresh() {
       tiles.forEach((t) => t.el.remove()); tiles = [];
       shakes = 1; const b = bar.querySelector('#shake'); b.disabled = false; b.textContent = 'Shake the snow globe (1 left)';
       bar.querySelector('#fresh').style.display = 'none';
-      spawn(); spawn();
+      spawn(); spawn(); persist();
     }
     bar.querySelector('#shake').onclick = shakeBoard;
     bar.querySelector('#fresh').onclick = fresh;
@@ -131,7 +133,15 @@ export default {
       move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
     });
     const ro = new ResizeObserver(layoutBg); ro.observe(board);
-    spawn(); spawn(); layoutBg();
+    const prev = saved && saved();
+    if (prev && prev.tiles && prev.tiles.length) {
+      prev.tiles.forEach(([v, r, c]) => make(v, r, c, false));
+      shakes = prev.shakes ?? 1; bestTier = prev.bestTier || 0;
+      best.querySelector('#best').textContent = MERGE_TIERS[bestTier];
+      if (!shakes) { const b2 = bar.querySelector('#shake'); b2.textContent = 'Snow globe used'; b2.disabled = true; }
+      if (!canMove()) stuck();
+    } else { spawn(); spawn(); persist(); }
+    layoutBg();
     return {
       destroy() { ro.disconnect(); offShake(); },
       testSolve() { tiles.forEach((t) => t.el.remove()); tiles = []; make(goal - 1, 0, 0, false); make(goal - 1, 0, 1, false); move('left'); },
