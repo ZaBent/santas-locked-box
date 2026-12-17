@@ -111,7 +111,7 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
     years: (raw.years || []).filter((x) => num(x) && String(x.a).replace(/\D/g, '').length >= 2),
     smallNumbers: (raw.smallNumbers || []).filter((x) => num(x) && Number(x.a) >= 0 && Number(x.a) <= 99),
     choices: (raw.choices || []).filter((x) => x && x.a && !/TODO/i.test(x.a) && (x.wrong || []).length >= 3),
-    photos: (raw.photos || []).filter((x) => x && x.src && x.a && !/TODO/i.test(x.a))
+    photos: (raw.photos || []).filter((x) => x && x.src && !(x.q && (!x.a || /TODO/i.test(x.a))))
   };
   const plan = {};
   const tags = r.shuffle(TAGS);
@@ -148,10 +148,18 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
     } else if (L.type === 'photo') {
       const ph = rotPick(pools.photos, teamIndex, seed);
       p.src = ph ? ph.src : null;
-      p.q = ph ? ph.q : 'Which lock is this?';
-      p.a = ph ? ph.a : 'The family photo';
-      p.options = lr.shuffle([p.a, ...((ph && ph.wrong) || ['Not this one', 'Nope', 'Try again'])].slice(0, 4));
-      p.order = (() => { let o; do { o = lr.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]); } while (o.every((v, k) => v === k)); return o; })();
+      p.q = ph && ph.q ? ph.q : null;
+      if (p.q) { p.a = ph.a; p.options = lr.shuffle([ph.a, ...(ph.wrong || [])].slice(0, 4)); }
+      // Classic sliding puzzle: piece 8 is the empty space. Shuffle by legal moves so it's always solvable.
+      const o = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      let blank = 8, prev = -1;
+      for (let k = 0; k < 120 || o.every((v, i) => v === i); k++) {
+        const r = Math.floor(blank / 3), c = blank % 3;
+        const nb = [r > 0 && blank - 3, r < 2 && blank + 3, c > 0 && blank - 1, c < 2 && blank + 1].filter((x) => x !== false && x !== prev);
+        const n = nb[lr.int(nb.length)];
+        [o[blank], o[n]] = [o[n], o[blank]]; prev = blank; blank = n;
+      }
+      p.order = o;
     }
     plan[L.id] = p;
   });
