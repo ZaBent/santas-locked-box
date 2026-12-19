@@ -5,19 +5,14 @@
   "finalMessage": "Show this screen to Zach to claim your prize!",
   "pools": {
     "years": [
-      { "q": "The year Mom and Dad Mittelman got married", "a": "1984", "madeUp": true },
-      { "q": "The house number of the Cherry Hill house", "a": "1427", "madeUp": true }
+      {
+        "q": "The year Oma and PapPap celebrated their first Christmas together",
+        "a": "1984"
+      }
     ],
-    "smallNumbers": [
-      { "q": "How many siblings Oma has", "a": 5, "madeUp": true },
-      { "q": "How many years the family had Jay Jay", "a": 12, "madeUp": true }
-    ],
-    "choices": [
-      { "q": "PapPap's first car", "a": "Ford Mustang", "wrong": ["Chevy Impala", "Buick Skylark", "Dodge Charger"], "madeUp": true }
-    ],
+    "smallNumbers": [],
+    "choices": [],
     "photos": [],
-    "orders": [
-      { "q": "Mom and Dad Mittelman's kids, oldest to youngest", "items": ["Alex", "Blake", "Casey", "Drew"], "madeUp": true }
-    ]
+    "orders": []
   }
 }

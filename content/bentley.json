@@ -5,20 +5,18 @@
   "finalMessage": "Show this screen to Zach to claim your prize!",
   "pools": {
     "years": [
-      { "q": "The year Mom and Dad Bentley got married", "a": "1989" },
-      { "q": "The house number of the Columbus house on Greenfield Dr", "a": "5611" }
+      {
+        "q": "The year Mom and Dad celebrated their first Christmas together",
+        "a": "1988"
+      }
     ],
-    "smallNumbers": [
-      { "q": "How many cats Mom had growing up", "a": 3 }
-    ],
-    "choices": [
-      { "q": "Mom's first car", "a": "Thunderbird", "wrong": ["Mustang", "Camaro", "Corvette"] }
-    ],
+    "smallNumbers": [],
+    "choices": [],
     "photos": [
-      { "src": "content/photos/bentley-1.jpg" }
+      {
+        "src": "content/photos/bentley-1.jpg"
+      }
     ],
-    "orders": [
-      { "q": "Dad and his siblings, oldest to youngest", "items": ["Mark", "Noli", "Gayle", "Karen", "Todd", "Paul", "James"] }
-    ]
+    "orders": []
   }
 }

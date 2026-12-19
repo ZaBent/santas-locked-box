@@ -5,19 +5,14 @@
   "finalMessage": "Show this screen to Zach to claim your prize!",
   "pools": {
     "years": [
-      { "q": "The year Grandma and Grandpa Erwin got married", "a": "1962", "madeUp": true },
-      { "q": "The year the Erwins moved into their house", "a": "1975", "madeUp": true }
+      {
+        "q": "The year Grandma and Grandpa Erwin celebrated their first Christmas together",
+        "a": "1963"
+      }
     ],
-    "smallNumbers": [
-      { "q": "How many grandkids Grandma and Grandpa Erwin have", "a": 9, "madeUp": true },
-      { "q": "How many pets the Erwin family has had", "a": 6, "madeUp": true }
-    ],
-    "choices": [
-      { "q": "Grandpa Erwin's first car", "a": "Chevy Bel Air", "wrong": ["Ford Fairlane", "Plymouth Fury", "Pontiac GTO"], "madeUp": true }
-    ],
+    "smallNumbers": [],
+    "choices": [],
     "photos": [],
-    "orders": [
-      { "q": "The Erwin grandkids, oldest to youngest", "items": ["Alex", "Blake", "Casey", "Drew", "Emery"], "madeUp": true }
-    ]
+    "orders": []
   }
 }

@@ -72,13 +72,27 @@ export const CHOICE_TRIVIA = [
   { q: 'Who sings Feliz Navidad', a: 'José Feliciano', wrong: ['Ricky Martin', 'Julio Iglesias', 'Carlos Santana'] },
   { q: 'Who sings A Holly Jolly Christmas', a: 'Burl Ives', wrong: ['Gene Autry', 'Andy Williams', 'Nat King Cole'] },
   { q: "Who sings It's the Most Wonderful Time of the Year", a: 'Andy Williams', wrong: ['Perry Como', 'Johnny Mathis', 'Bing Crosby'] },
-  { q: 'Who had the original hit Rudolph the Red-Nosed Reindeer in 1949', a: 'Gene Autry', wrong: ['Bing Crosby', 'Perry Como', 'Roy Rogers'] }
+  { q: 'Who had the original hit Rudolph the Red-Nosed Reindeer in 1949', a: 'Gene Autry', wrong: ['Bing Crosby', 'Perry Como', 'Roy Rogers'] },
+  // More pop culture
+  { q: 'The mountain the Grinch lives on', a: 'Mount Crumpit', wrong: ['Mount Holly', 'Mount Frost', 'Mount Snowcap'] },
+  { q: 'The fourth food group in Elf, after candy, candy canes and candy corns', a: 'Syrup', wrong: ['Cookies', 'Cocoa', 'Sprinkles'] },
+  { q: 'The town Jack Skellington is king of in The Nightmare Before Christmas', a: 'Halloween Town', wrong: ['Christmas Town', 'Spooky Town', 'Pumpkin Hollow'] },
+  { q: 'The TV special with the Island of Misfit Toys', a: 'Rudolph', wrong: ['Frosty', 'The Grinch', 'Charlie Brown'] },
+  { q: 'Who wrote A Christmas Carol', a: 'Charles Dickens', wrong: ['Mark Twain', 'Jane Austen', 'Lewis Carroll'] },
+  { q: "Scrooge's first name", a: 'Ebenezer', wrong: ['Jacob', 'Bob', 'Fred'] },
+  { q: "Bing Crosby's best-selling Christmas single", a: 'White Christmas', wrong: ['Silent Night', 'Jingle Bells', 'Silver Bells'] },
+  { q: 'Who plays the Prime Minister in Love Actually', a: 'Hugh Grant', wrong: ['Colin Firth', 'Alan Rickman', 'Liam Neeson'] },
+  { q: 'Who voices the conductor in The Polar Express', a: 'Tom Hanks', wrong: ['Tim Allen', 'Robin Williams', 'Jim Carrey'] },
+  { q: 'The movie where Tim Allen turns into Santa', a: 'The Santa Clause', wrong: ['Jingle All the Way', 'Fred Claus', 'Jack Frost'] },
+  { q: 'The toy Arnold Schwarzenegger hunts for in Jingle All the Way', a: 'Turbo-Man', wrong: ['Buzz Lightyear', 'Power Ranger', 'Action Man'] }
 ];
 
 // Number trivia for the snow globe.
 export const NUMBER_TRIVIA = [
   { q: "How many reindeer are named in 'Twas the Night Before Christmas", a: 8 },
   { q: "How many sizes the Grinch's heart grew", a: 3 },
+  { q: 'How many spirits visit Scrooge, not counting Marley', a: 3 },
+  { q: 'The street number in Miracle on 34th Street', a: 34 },
   { q: 'How old Kevin is in Home Alone', a: 8 },
   { q: "How many reindeer pull Santa's sleigh in the Rudolph TV special, counting Rudolph", a: 9 },
   ...TWELVE_DAYS.filter((x) => [6, 7, 9, 10, 11, 12].includes(x.n)).map((x) => ({ q: `How many ${x.name.toLowerCase()} are in The Twelve Days of Christmas`, a: x.n }))
@@ -148,6 +162,13 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
   const plan = {};
   const tags = r.shuffle(TAGS);
   const pieces = codePieces(content.lockboxCode, 4);
+  const usedQ = new Set();
+  const pickFresh = (pool, salt) => {
+    const fresh = pool.filter((x) => !usedQ.has(x.q));
+    const t = rotPick(fresh.length ? fresh : pool, teamIndex, seed + salt);
+    usedQ.add(t.q);
+    return t;
+  };
   content.layout.forEach((L, i) => {
     const p = { tag: tags[i % tags.length] };
     if (L.piece !== undefined) p.piece = pieces[L.piece];
@@ -158,7 +179,7 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
       p.pathNames = items.map((x) => x.name);
       p.studs = lr.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     } else if (L.type === 'knot') {
-      const q = pools.smallNumbers[teamIndex] || rotPick(NUMBER_TRIVIA, teamIndex, seed + 'orn');
+      const q = pools.smallNumbers[teamIndex] || pickFresh(NUMBER_TRIVIA, 'orn');
       const a = Number(q.a);
       const lo = Math.max(0, a - lr.int(9));
       const nums = Array.from({ length: 12 }, (_, k) => lo + k);
@@ -167,7 +188,7 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
       const t = pools.choices[teamIndex] || rotPick(CHOICE_TRIVIA, teamIndex, seed + 'maze');
       p.q = t.q; p.a = t.a; p.exits = lr.shuffle([t.a, ...t.wrong.slice(0, 3)]);
     } else if (L.type === 'globe') {
-      const t = rotPick(NUMBER_TRIVIA, teamIndex, seed + 'globe');
+      const t = pickFresh(NUMBER_TRIVIA, 'globe');
       const others = lr.shuffle([t.a - 2, t.a - 1, t.a + 1, t.a + 2, t.a + 3].filter((x) => x > 0)).slice(0, 2);
       p.q = t.q; p.a = t.a; p.options = lr.shuffle([t.a, ...others]);
     } else if (L.type === 'dial') {
