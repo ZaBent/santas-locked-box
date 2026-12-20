@@ -173,7 +173,7 @@ export function codePieces(code, n) {
 }
 
 // Tangled lights: 5 strands, top to bottom, each with a row of colored bulbs (some dark).
-// The cutter sees the lights; teammates hold clues about the one strand to cut. EVERY clue is
+// The plugger sees the lights; teammates hold clues about the one strand to plug in. EVERY clue is
 // true of that strand, and only that strand fits them all. Clues are mostly about the bulbs.
 const POS = ['top', 'second', 'middle', 'fourth', 'bottom'];
 const BULB_COLORS = ['Red', 'Gold', 'Blue', 'Green', 'White'];
@@ -376,7 +376,7 @@ export function manualPage(L, p, content, viewerFaces) {
       const mine = p.clues.map((t, i) => ({ t, n: i + 1, face: L.helpers[i % L.helpers.length] }))
         .filter((c) => !viewerFaces || viewerFaces.includes(c.face));
       return { title: 'Tangled lights', lines: [
-        `${FACES[L.face].name} has five light strands and must cut one. ${mine.length === p.clues.length ? `You hold all ${p.clues.length} clues.` : `You hold ${mine.length} clue${mine.length === 1 ? '' : 's'} out of ${p.clues.length}; teammates hold the rest.`} Every clue is true of the strand to cut.`,
+        `${FACES[L.face].name} has five light strands and must plug in the one that powers the latch. ${mine.length === p.clues.length ? `You hold all ${p.clues.length} clues.` : `You hold ${mine.length} clue${mine.length === 1 ? '' : 's'} out of ${p.clues.length}; teammates hold the rest.`} Every clue is true of the right strand.`,
         ...mine.map((c) => `Clue ${c.n}: ${c.t}`),
         "Have them describe each strand's bulbs top to bottom (colors, how many, which are dark), then put all the clues together. Only one strand fits them all." ] };
     }

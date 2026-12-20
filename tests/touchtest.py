@@ -104,12 +104,12 @@ with sync_playwright() as pw:
         ok += int(pg.locator(V + '#mv').inner_text()) == n0 + 1
     results['picture slider taps'] = ok == 10
     pg.evaluate('window.__slb.testSolve()'); pg.wait_for_timeout(2200); cont()
-    # Front drawer: wires, cut the strand all clues point to
+    # Front drawer: tangled lights, plug in the strand all clues point to
     tab('The Front')
     num = ans['Tangled lights'].split(' ')[1]
     pg.screenshot(path=f'/tmp/touch-{FAM}-wires.png', full_page=True)
-    pg.locator(V + f'button[aria-label="Cut strand {num}"]').tap(); pg.wait_for_timeout(600); cont(); pg.wait_for_timeout(600)
-    results['wire cut -> lid'] = pg.locator('button[aria-label="Dial 1 up"]:visible').count() > 0
+    pg.locator(V + f'button[aria-label="Plug in strand {num}"]').tap(); pg.wait_for_timeout(600); cont(); pg.wait_for_timeout(600)
+    results['plug in -> lid'] = pg.locator('button[aria-label="Dial 1 up"]:visible').count() > 0
     # Lid finale: family dial
     pg.wait_for_timeout(800)
     lid = ans['The Lid'].split(' ')[0]
