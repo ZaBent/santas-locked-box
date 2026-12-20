@@ -212,7 +212,7 @@ function wireClues(strands) {
   return cands;
 }
 function makeWires(r) {
-  for (let tries = 0; tries < 400; tries++) {
+  for (let tries = 0; tries < 3000; tries++) {
     const strands = [0, 1, 2, 3, 4].map(() => {
       const len = 3 + r.int(4);
       return { bulbs: Array.from({ length: len }, () => ({ color: r.pick(BULB_COLORS), dark: false })) };
@@ -237,6 +237,13 @@ function makeWires(r) {
       if (left.length === 1) break;
     }
     if (left.length !== 1 || chosen.length < 3 || chosen.length > 5) continue;
+    // Every clue must matter: leave out any one (or more) and at least two strands still fit.
+    const fits = (cs) => [0, 1, 2, 3, 4].filter((i) => cs.every((c) => c.test(i))).length;
+    let needed = true;
+    for (let mask = 1; mask < (1 << chosen.length) - 1 && needed; mask++) {
+      if (fits(chosen.filter((_, k) => mask & (1 << k))) < 2) needed = false;
+    }
+    if (!needed) continue;
     return { strands, answer, clues: r.shuffle(chosen).map((c) => c.text) };
   }
   const strands = [0, 1, 2, 3, 4].map((i) => ({ bulbs: BULB_COLORS.slice(0, 3 + (i % 3)).map((color, k) => ({ color, dark: k === i % 2 })) }));

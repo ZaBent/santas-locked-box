@@ -6,7 +6,7 @@ const COLORS = { Red: '#E5534B', Gold: '#F2C14E', Blue: '#4A8FE7', Green: '#3DBE
 const CURVES = ['M0 22 C40 6 70 38 115 22 S190 6 230 22', 'M0 22 C50 38 80 6 120 22 S200 38 230 22', 'M0 22 C30 8 90 36 130 20 S200 10 230 22', 'M0 22 C40 36 80 8 120 24 S190 36 230 20', 'M0 22 C60 6 90 38 140 22 S210 10 230 22'];
 
 export default {
-  mount(el, { p, solve, fail }) {
+  mount(el, { p, solve, fail, saved, save }) {
     el.append(h(`<p class="muted">One strand powers the latch. Your teammates each hold clues about it, and every clue is true of the right strand. Describe each strand's bulbs, top to bottom (colors, how many, which are dark), then plug in the one that fits every clue.</p>`));
     const panel = h(`<div style="background:#07251A;border:2px solid var(--red);border-radius:18px;padding:8px 12px;display:flex;flex-direction:column"></div>`);
     el.append(panel);
@@ -37,7 +37,7 @@ export default {
       row.querySelector('button').onclick = () => plug(i, row);
       return row;
     });
-    let busy = false;
+    let busy = false, wrongs = (saved && saved.wrongs) || 0; // survives a page refresh
     function plug(i, row) {
       if (busy) return;
       busy = true;
@@ -58,8 +58,11 @@ export default {
         setTimeout(() => {
           panel.style.transition = 'filter .15s'; panel.style.filter = 'brightness(1.8)';
           setTimeout(() => { panel.style.filter = 'brightness(.25)'; }, 150);
-          fail('Wrong strand! It blew the fuse.', 5);
-          setTimeout(() => { panel.style.filter = ''; pl.style.transform = ''; busy = false; }, 5000);
+          // Each wrong plug blows the fuse for longer: 5, 10, 20, 40, then 60 seconds.
+          const wait = Math.min(60, 5 * 2 ** wrongs++);
+          save && save({ wrongs });
+          fail(`Wrong strand! It blew the fuse.${wrongs > 1 ? ' The fuse takes longer to reset each time.' : ''}`, wait);
+          setTimeout(() => { panel.style.filter = ''; pl.style.transform = ''; busy = false; }, wait * 1000);
         }, 200);
       }
     }
