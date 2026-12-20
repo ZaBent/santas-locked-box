@@ -98,7 +98,8 @@ export const NUMBER_TRIVIA = [
   ...TWELVE_DAYS.filter((x) => [6, 7, 9, 10, 11, 12].includes(x.n)).map((x) => ({ q: `How many ${x.name.toLowerCase()} are in The Twelve Days of Christmas`, a: x.n }))
 ];
 
-export const MERGE_TIERS = ['Tree', 'Gift', 'Bell', 'Snowman', 'Reindeer', 'Sleigh', 'Mrs. Claus', 'Santa'];
+// Seven steps up to Santa (the 128 tile in regular 2048).
+export const MERGE_TIERS = ['Tree', 'Gift', 'Snowman', 'Reindeer', 'Sleigh', 'Mrs. Claus', 'Santa'];
 
 export async function loadContent(family) {
   const res = await fetch(`content/${family}.json`, { cache: 'no-store' });
@@ -129,22 +130,38 @@ export function codePieces(code, n) {
   return out;
 }
 
+// Tangled lights: 5 strands, top to bottom. The helper's manual has these rules; the first one that fits wins.
+export const WIRE_RULES = [
+  'If exactly two strands have a dark bulb, cut the lower of those two.',
+  'Otherwise, if the top strand is red and the bottom strand is not gold, cut the second strand from the top.',
+  'Otherwise, if the total number of bulbs (dark ones included) is odd, cut the strand with the most bulbs. If two tie, cut the higher one.',
+  'Otherwise, if no strand has a dark bulb and the blue strand is above the green strand, cut the white strand.',
+  'Otherwise, cut the middle strand.'
+];
+function wireAnswer(strands, skipRule1) {
+  const darks = strands.map((s, i) => (s.dark ? i : -1)).filter((i) => i >= 0);
+  const total = strands.reduce((t, s) => t + s.bulbs, 0);
+  const idx = (c) => strands.findIndex((s) => s.color === c);
+  if (darks.length === 2 && !skipRule1) return { answer: darks[1], rule: 1 };
+  if (strands[0].color === 'Red' && strands[4].color !== 'Gold') return { answer: 1, rule: 2 };
+  if (total % 2 === 1) { const most = Math.max(...strands.map((s) => s.bulbs)); return { answer: strands.findIndex((s) => s.bulbs === most), rule: 3 }; }
+  if (!darks.length && idx('Blue') < idx('Green')) return { answer: idx('White'), rule: 4 };
+  return { answer: 2, rule: 5 };
+}
 function makeWires(r, skipRule1) {
-  // 5 strands, then apply the manual rules to find the right one.
-  const colors = r.shuffle(['Red', 'Gold', 'Blue', 'Green', 'White']);
-  for (let tries = 0; tries < 50; tries++) {
-    const strands = colors.map((color) => ({ color, bulbs: 2 + r.int(3), dark: false }));
-    const darkCount = r.pick([0, 1, 1, 2]);
+  // Pick which rule should decide this team's puzzle, then deal strands until that rule is the first to fit.
+  // That way the earlier rules have to be checked and ruled out, which is the tricky part.
+  const want = r.pick(skipRule1 ? [2, 3, 3, 4, 5] : [1, 2, 3, 3, 4, 4, 5]);
+  let last = null;
+  for (let tries = 0; tries < 400; tries++) {
+    const colors = r.shuffle(['Red', 'Gold', 'Blue', 'Green', 'White']);
+    const strands = colors.map((color) => ({ color, bulbs: 2 + r.int(4), dark: false }));
+    const darkCount = r.pick([0, 0, 1, 1, 2, 3]);
     r.shuffle([0, 1, 2, 3, 4]).slice(0, darkCount).forEach((i) => (strands[i].dark = true));
-    const count = (c) => strands.filter((s) => s.color === c).reduce((t, s) => t + s.bulbs, 0);
-    let answer, rule;
-    const darks = strands.map((s, i) => (s.dark ? i : -1)).filter((i) => i >= 0);
-    if (darks.length === 1 && !skipRule1) { answer = darks[0]; rule = 1; }
-    else if (count('Green') > count('Red')) { answer = strands.findIndex((s) => s.color === 'Gold'); rule = 2; }
-    else { answer = 4; rule = 3; }
-    if (rule === 3 && strands[4].color === 'Gold' && tries < 40) continue;
-    return { strands, answer, rule };
+    last = { strands, ...wireAnswer(strands, skipRule1) };
+    if (last.rule === want) return last;
   }
+  return last;
 }
 
 export function teamPlan(content, gameSeed, teamId, teamIndex) {
@@ -186,7 +203,7 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
       p.q = q.q; p.a = a; p.knots = lr.shuffle(nums);
     } else if (L.type === 'maze') {
       const t = pools.choices[teamIndex] || rotPick(CHOICE_TRIVIA, teamIndex, seed + 'maze');
-      p.q = t.q; p.a = t.a; p.exits = lr.shuffle([t.a, ...t.wrong.slice(0, 3)]);
+      p.q = t.q; p.a = t.a; p.exits = lr.shuffle([t.a, ...t.wrong.slice(0, 3)]); p.mazeSeed = seed + ':maze';
     } else if (L.type === 'globe') {
       const t = pickFresh(NUMBER_TRIVIA, 'globe');
       const others = lr.shuffle([t.a - 2, t.a - 1, t.a + 1, t.a + 2, t.a + 3].filter((x) => x > 0)).slice(0, 2);
@@ -197,7 +214,7 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
     } else if (L.type === 'wires') {
       Object.assign(p, makeWires(lr, !!(content.wireException && content.wireException.applies)));
     } else if (L.type === 'merge') {
-      p.target = content.mergeTarget || 8;
+      p.target = content.mergeTarget || MERGE_TIERS.length;
     } else if (L.type === 'drawer') {
       p.dir = lr.pick(['left', 'right', 'away', 'toward']);
     } else if (L.type === 'timeline') {
@@ -243,7 +260,7 @@ export function manualPage(L, p, content) {
         'Tipping the wrong way just rattles the drawer.' ] };
     }
     case 'maze': return { title: 'Marble maze', lines: [
-      'The Drawer has a bell to roll into one of four exits. Each exit has a name.',
+      'The Drawer has a maze with a colored exit in each corner. Their screen lists the answer that goes with each color.',
       `The right exit: ${p.q}.` ] };
     case 'globe': return { title: 'Snow globe', lines: [
       'The Base has a snow globe. After a good shake, three numbers show through the snow.',
@@ -253,9 +270,7 @@ export function manualPage(L, p, content) {
       `Engraved inside this page: "${p.q}."` ] };
     case 'wires': return { title: 'Tangled lights', lines: [
       'Have The Front describe their light strands, top to bottom. Do not show them this page. Use the first rule that fits:',
-      '1. If exactly one strand has a dark bulb, cut that strand.',
-      '2. Otherwise, if there are more green bulbs than red bulbs, cut the gold strand.',
-      '3. Otherwise, cut the bottom strand.',
+      ...WIRE_RULES.map((t, i) => `${i + 1}. ${t}`),
       ...(exception ? [`Family note: ${exception.text}`] : []) ] };
     case 'photo': return { title: 'Family photo', lines: [
       'The Base is unscrambling an old family photo. This is what it looks like when it is done.' ], image: p.src };

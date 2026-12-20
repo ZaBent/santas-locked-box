@@ -4,7 +4,7 @@ import { loadContent, teamPlan, LOCK_TITLES, FACES, manualPage } from './content
 import { LOCKS } from './locks/index.js';
 import { sfx, haptic, motion } from './fx.js';
 import { h, esc } from './ui.js';
-import { defaultPhotoSvg } from './art.js';
+import { defaultPhotoSvg, boxSvg } from './art.js';
 
 const app = document.getElementById('app');
 let content, seed = 'practice-' + Math.random().toString(36).slice(2, 7), mounted = null, panel = null;
@@ -23,6 +23,8 @@ function menu() {
   const el = h(`<div class="screen">
     <div style="display:flex;flex-direction:column;gap:6px"><div class="eyebrow">Practice</div><h1>Try each puzzle</h1>
       <p class="muted">Play any puzzle on its own. Nothing here touches the real games.</p></div>
+    <div class="card" style="flex-direction:row;align-items:center;gap:14px"><div style="width:110px;flex-shrink:0">${boxSvg([], { width: 110 })}</div>
+      <p style="font-size:14px">In the real game each player holds one part of a puzzle box: the <b>Lid</b>, <b>Front</b>, <b>Drawer</b> or <b>Base</b>. The tag on each puzzle says whose part it's on.</p></div>
     <div class="panel" id="mot"></div>
     <div id="list" style="display:grid;gap:10px"></div>
   </div>`);
@@ -90,7 +92,7 @@ function play(L) {
   app.innerHTML = '';
   const el = h(`<div class="screen">
     <div class="topbar"><button class="btn ghost small" id="back">‹ All puzzles</button><button class="btn ghost small" id="again">New puzzle</button></div>
-    <div style="display:flex;flex-direction:column;gap:2px"><div class="eyebrow">${FACES[L.face].name} · practice</div><h2>${LOCK_TITLES[L.type]}</h2></div>
+    <div class="lockhead" style="align-items:center"><div style="display:flex;flex-direction:column;gap:2px"><div class="eyebrow">${FACES[L.face].name} · practice</div><h2>${LOCK_TITLES[L.type]}</h2></div><div aria-hidden="true" style="width:54px;flex-shrink:0">${boxSvg([L.face], { labels: false, width: 54 })}</div></div>
     <div class="stage"></div>
     <div id="clue"></div>
   </div>`);
@@ -133,7 +135,7 @@ function play(L) {
   });
 }
 
-window.__practice = { testSolve: () => mounted && mounted.testSolve && mounted.testSolve() };
+window.__practice = { testSolve: () => mounted && mounted.testSolve && mounted.testSolve(), mounted: () => mounted };
 
 (async () => {
   try { content = await loadContent('test'); } catch (e) { app.innerHTML = `<h2>Couldn't load</h2><p>${esc(e.message)}</p>`; return; }

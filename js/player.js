@@ -3,7 +3,7 @@ import { loadContent, teamPlan, FACES, LOCK_TITLES, manualPage } from './content
 import { sfx, haptic, motion } from './fx.js';
 import { LOCKS } from './locks/index.js';
 import { h, toast, esc } from './ui.js';
-import { defaultPhotoSvg } from './art.js';
+import { defaultPhotoSvg, boxSvg } from './art.js';
 
 const qs = new URLSearchParams(location.search);
 const gameId = qs.get('game') || 'christmas';
@@ -144,6 +144,8 @@ function renderTeam(team) {
       <h1 style="font-size:40px">Team ${esc(team.name)}</h1>
       <p>You hold <b style="color:var(--gold)">${mine}</b></p>
     </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px">${boxSvg(team.members[me.pid], { width: 190 })}
+      <p class="muted" style="font-size:14px;text-align:center">Your part of the box is in gold.</p></div>
     <div class="card" style="gap:0;padding:10px 20px">${rows}</div>
     <p class="center muted" style="text-align:center">Find your teammates and huddle up.</p>
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
@@ -239,12 +241,12 @@ function renderFace(body, team, p, face, L) {
   const fl = content.layout.filter((x) => x.face === face);
   body.append(h(`<div class="progress">${fl.map((x) => `<span class="${lockState(team, x) === 'solved' ? 'done' : x === L ? 'now' : ''}"></span>`).join('')}</div>`));
   if (!L) {
-    body.append(h(`<div class="solved"><h2>${FACES[face].name} is fully open</h2><p class="muted">Help your teammates with your manual. When every piece of the code is found, the core opens.</p></div>`));
+    body.append(h(`<div class="solved">${boxSvg([face], { width: 140 })}<h2>${FACES[face].name} is fully open</h2><p class="muted">Help your teammates with your manual. When every piece of the code is found, the core opens.</p></div>`));
     return;
   }
   const st = lockState(team, L);
   const lp = p[L.id];
-  const head = h(`<div class="lockhead"><div style="display:flex;flex-direction:column;gap:2px"><div class="eyebrow">${FACES[face].name} · ${L.stage}</div><h2>${LOCK_TITLES[L.type]}</h2></div></div>`);
+  const head = h(`<div class="lockhead" style="align-items:center"><div style="display:flex;flex-direction:column;gap:2px"><div class="eyebrow">${FACES[face].name} · ${L.stage}</div><h2>${LOCK_TITLES[L.type]}</h2></div><div aria-hidden="true" style="flex-shrink:0;width:54px">${boxSvg([face], { labels: false, width: 54 })}</div></div>`);
   body.append(head);
   if (st === 'solved') {
     const el = h(`<div class="solved">
@@ -318,7 +320,7 @@ function renderManual(body, team, p, helpLocks, myFaces) {
     const status = st === 'solved' ? '✓ Solved' : st === 'active' ? 'They need this now' : 'Not open yet';
     const el = h(`<div class="manual" style="${st === 'solved' ? 'opacity:.55' : ''}">
       <h3>${pg.title}<small>${status}</small></h3>
-      <p style="font-size:13px;color:var(--muted-ink);font-weight:600">For ${FACES[L.face].name} · ${esc(who)}</p>
+      <div style="display:flex;align-items:center;gap:10px"><div aria-hidden="true" style="width:40px;flex-shrink:0">${boxSvg([L.face], { labels: false, width: 40 })}</div><p style="font-size:13px;color:var(--muted-ink);font-weight:600">For ${FACES[L.face].name} · ${esc(who)}</p></div>
       ${pg.lines.map((x) => `<p>${esc(x)}</p>`).join('')}
       ${pg.image ? `<img src="${esc(pg.image)}" alt="The finished photo" onerror="this.outerHTML='<div style=&quot;aspect-ratio:1;border-radius:6px;overflow:hidden&quot;>'+window.__slbDefaultPhoto+'</div>'">` : (L.type === 'photo' ? `<div style="aspect-ratio:1;border-radius:6px;overflow:hidden">${defaultPhotoSvg()}</div>` : '')}
     </div>`);
