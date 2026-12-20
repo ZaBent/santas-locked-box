@@ -36,7 +36,7 @@ export function boxSvg(hl = [], { labels = true, width = 220 } = {}) {
   ];
   const side = ({ f, x, y, name }) => {
     const parts = f === 'L'
-      ? `<circle cx="${x + S / 2}" cy="${y + S / 2 + (labels ? 8 : 0)}" r="${labels ? 13 : 18}" fill="none" stroke="${edge(f)}" stroke-width="3"/><line x1="${x + S / 2}" y1="${y + S / 2 + (labels ? 8 : 0)}" x2="${x + S / 2}" y2="${y + S / 2 + (labels ? -3 : -12)}" stroke="${edge(f)}" stroke-width="3" stroke-linecap="round"/>`
+      ? [0, 1, 2, 3].map((k) => `<rect x="${x + 11 + k * 12.5}" y="${y + S / 2 + (labels ? 0 : -8)}" width="10" height="${labels ? 16 : 18}" rx="2" fill="none" stroke="${edge(f)}" stroke-width="2"/>`).join('')
       : `<rect x="${x + 10}" y="${y + (labels ? 30 : 12)}" width="${S / 2 - 14}" height="${S / 2 - 14}" rx="3" fill="none" stroke="${edge(f)}" stroke-width="2.5"/>
          <rect x="${x + S / 2 + 4}" y="${y + (labels ? 30 : 12)}" width="${S / 2 - 14}" height="${S / 2 - 14}" rx="3" fill="none" stroke="${edge(f)}" stroke-width="2.5"/>
          <rect x="${x + S / 2 + 4 + (S / 2 - 14) / 2 - 5}" y="${y + (labels ? 30 : 12) + (S / 2 - 14) / 2 - 2}" width="10" height="4" rx="2" fill="${edge(f)}"/>`;
@@ -49,39 +49,45 @@ export function boxSvg(hl = [], { labels = true, width = 220 } = {}) {
   </svg>`;
 }
 
-// The whole puzzle box in 3D (isometric): the Lid on top with its dial, the Front and Right sides
-// facing you, each with a panel (left square) and a drawer (right square with a handle).
+// The whole puzzle box in 3D (isometric): the Lid on top with its four number wheels, the Front and
+// Right sides facing you, each with a panel (left square) and a drawer (right square with a handle).
+// Every label is drawn flat on its face, so it slants with the box.
 export function box3dSvg({ width = 240 } = {}) {
   const T0 = [120, 26], T1 = [212, 72], T2 = [120, 118], T3 = [28, 72], H = 92;
   const P = (pts) => pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
-  // Points on the two side faces: u across (0..1), v down (0..1).
   const L = (u, v) => [T3[0] + u * (T2[0] - T3[0]), T3[1] + u * (T2[1] - T3[1]) + v * H];
   const R = (u, v) => [T2[0] + u * (T1[0] - T2[0]), T2[1] + u * (T1[1] - T2[1]) + v * H];
   const quad = (F, u0, u1, v0, v1) => P([F(u0, v0), F(u1, v0), F(u1, v1), F(u0, v1)]);
+  const font = 'font-family="Inter,system-ui,sans-serif" text-anchor="middle"';
+  // Text lying on a side face: x runs along the face's top edge, y straight down.
+  const onFace = (F, u, v, txt, size, weight, fill) => {
+    const [x, y] = F(u, v); const k = F === L ? 0.5 : -0.5;
+    return `<text transform="matrix(1 ${k} 0 1 ${x.toFixed(1)} ${y.toFixed(1)})" ${font} font-size="${size}" font-weight="${weight}" fill="${fill}">${txt}</text>`;
+  };
   const face = (F, name, shade) => `
     <polygon points="${quad(F, 0, 1, 0, 1)}" fill="${shade}" stroke="#F2C14E" stroke-width="2.5" stroke-linejoin="round"/>
-    <polygon points="${quad(F, 0.1, 0.44, 0.3, 0.72)}" fill="rgba(0,0,0,.22)" stroke="#F2C14E" stroke-width="2"/>
-    <polygon points="${quad(F, 0.56, 0.9, 0.3, 0.72)}" fill="rgba(0,0,0,.22)" stroke="#F2C14E" stroke-width="2"/>
-    <polygon points="${quad(F, 0.66, 0.8, 0.49, 0.55)}" fill="#F2C14E"/>
     <polyline points="${P([F(0, 0.1), F(1, 0.1)])}" stroke="rgba(242,193,78,.55)" stroke-width="1.5"/>
-    <text x="${F(0.5, 0.2)[0]}" y="${F(0.5, 0.2)[1] + 4}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="800" fill="#FFF8EE">${name}</text>
-    ${name === 'Front' ? `<text x="${F(0.27, 0.84)[0]}" y="${F(0.27, 0.84)[1] + 3}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="700" fill="#FFE7A3">panel</text><text x="${F(0.73, 0.84)[0]}" y="${F(0.73, 0.84)[1] + 3}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="700" fill="#FFE7A3">drawer</text>` : ''}`;
-  const c = [120, 72];
-  const ticks = Array.from({ length: 12 }, (_, k) => {
-    const a = (k / 12) * Math.PI * 2;
-    return `<line x1="${c[0] + Math.cos(a) * 24}" y1="${c[1] + Math.sin(a) * 12}" x2="${c[0] + Math.cos(a) * 29}" y2="${c[1] + Math.sin(a) * 14.5}" stroke="#7A5512" stroke-width="1.5"/>`;
+    <polygon points="${quad(F, 0.1, 0.44, 0.32, 0.74)}" fill="rgba(0,0,0,.22)" stroke="#F2C14E" stroke-width="2"/>
+    <polygon points="${quad(F, 0.56, 0.9, 0.32, 0.74)}" fill="rgba(0,0,0,.22)" stroke="#F2C14E" stroke-width="2"/>
+    <polygon points="${quad(F, 0.66, 0.8, 0.51, 0.57)}" fill="#F2C14E"/>
+    ${onFace(F, 0.5, 0.25, name, 12, 800, '#FFF8EE')}
+    ${onFace(F, 0.27, 0.88, 'panel', 8.5, 700, '#FFE7A3')}${onFace(F, 0.73, 0.88, 'drawer', 8.5, 700, '#FFE7A3')}`;
+  // The Lid's plane: origin at its centre, x along the front edges, y toward the Front. Square -46..46.
+  const lid = (inner) => `<g transform="matrix(1 0.5 -1 0.5 120 72)">${inner}</g>`;
+  const wheels = [0, 1, 2, 3].map((k) => {
+    const x = -31 + k * 16;
+    return `<rect x="${x}" y="-7" width="13" height="20" rx="2" fill="#FFF8EE" stroke="#7A5512" stroke-width="1"/>
+      <rect x="${x}" y="-7" width="13" height="5" rx="2" fill="rgba(0,0,0,.18)"/><rect x="${x}" y="8" width="13" height="5" rx="2" fill="rgba(0,0,0,.18)"/>
+      <text x="${x + 6.5}" y="7.5" ${font} font-size="11" font-weight="800" fill="#2A1418">0</text>`;
   }).join('');
-  return `<svg viewBox="10 0 220 230" width="${width}" style="max-width:100%;display:block;margin:0 auto;overflow:visible" role="img" aria-label="The Christmas puzzle box: a locked box with a dial on the Lid, and a panel and a drawer on every side">
+  return `<svg viewBox="10 0 220 230" width="${width}" style="max-width:100%;display:block;margin:0 auto;overflow:visible" role="img" aria-label="The Christmas puzzle box: a locked box with four number wheels on the Lid, and a panel and a drawer on every side">
     <ellipse cx="120" cy="214" rx="92" ry="12" fill="rgba(0,0,0,.28)"/>
     ${face(L, 'Front', '#A12B3B')}
     ${face(R, 'Right', '#7E1F2C')}
     <polygon points="${P([T0, T1, T2, T3])}" fill="#C23545" stroke="#F2C14E" stroke-width="2.5" stroke-linejoin="round"/>
-    <ellipse cx="${c[0]}" cy="${c[1] + 2}" rx="31" ry="15.5" fill="#7A5512"/>
-    <ellipse cx="${c[0]}" cy="${c[1]}" rx="31" ry="15.5" fill="#E2B656" stroke="#FFF1C9" stroke-width="1.5"/>
-    ${ticks}
-    <ellipse cx="${c[0]}" cy="${c[1]}" rx="11" ry="5.5" fill="#B98A2E" stroke="#7A5512"/>
-    <line x1="${c[0]}" y1="${c[1]}" x2="${c[0] + 8}" y2="${c[1] - 8}" stroke="#4A2A08" stroke-width="3" stroke-linecap="round"/>
-    <g transform="translate(176 46)"><path d="M0 4 C-18 -12 -22 8 -4 6Z M0 4 C18 -12 22 8 4 6Z" fill="#F2C14E" stroke="#C9962E" stroke-width="1.5"/><circle cx="0" cy="5" r="4" fill="#E2B656" stroke="#C9962E"/></g>
-    <text x="${c[0]}" y="${c[1] - 22}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="800" fill="#FFF8EE">Lid</text>
+    ${lid(`<rect x="-37" y="-10" width="74" height="28" rx="4" fill="#7A5512"/>
+      <rect x="-37" y="-12" width="74" height="28" rx="4" fill="#E2B656" stroke="#FFF1C9" stroke-width="1"/>
+      ${wheels}
+      <text x="0" y="-22" ${font} font-size="11" font-weight="800" fill="#FFF8EE">Lid</text>`)}
   </svg>`;
 }
