@@ -1,4 +1,4 @@
-"""Rolls the bell through the real maze with a finger drag, cell by cell, to the correct exit (practice page)."""
+"""Rolls the ball through the real maze with a finger drag, cell by cell, to the correct exit (practice page)."""
 import sys, collections
 from playwright.sync_api import sync_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8766'
@@ -40,6 +40,15 @@ with sync_playwright() as pw:
         arena = pg.locator('.stage div[style*="aspect-ratio:1"]').first.bounding_box()
         solved = False
         for ci, corner in enumerate(corners):
+            # Route that never passes through another corner (each corner is an exit hole).
+            others = set(corners) - {corner}
+            prev = {(3, 3): None}; q = collections.deque([(3, 3)])
+            while q:
+                r, c = q.popleft()
+                for r2, c2 in [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]:
+                    if 0 <= r2 < N and 0 <= c2 < N and (r2, c2) not in prev and (r2, c2) not in others and not blocked(r, c, r2, c2):
+                        prev[(r2, c2)] = (r, c); q.append((r2, c2))
+            if corner not in prev: print('  corner only reachable through another corner', corner); continue
             path = []; k = corner
             while k: path.append(k); k = prev[k]
             path.reverse()

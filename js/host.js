@@ -39,8 +39,9 @@ function answerFor(L, p) {
   switch (L.type) {
     case 'star': return p.path.join(' → ');
     case 'globe': return String(p.a);
-    case 'wires': return `${p.strands[p.answer].color} strand (${['top', '2nd', 'middle', '4th', 'bottom'][p.answer]})`;
+    case 'wires': return `Strand ${p.answer + 1} (${['top', '2nd', 'middle', '4th', 'bottom'][p.answer]})`;
     case 'merge': return 'Make Santa';
+    case 'lights': return p.rule.kind === 'skip' ? `Skip ${p.rule.color.toLowerCase()}` : `Tap ${p.rule.to.toLowerCase()} for ${p.rule.color.toLowerCase()}`;
     case 'timeline': return p.items.join(', ');
     case 'drawer': return { left: 'Tip left (swipe left)', right: 'Tip right (swipe right)', away: 'Tip forward (swipe up)', toward: 'Tip back (swipe down)' }[p.dir];
     case 'photo': return p.q ? String(p.a) : 'Slide it whole';

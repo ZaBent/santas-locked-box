@@ -2,12 +2,12 @@ import { h, esc } from '../ui.js';
 import { sfx, haptic, motion, motionButton } from '../fx.js';
 import { rng } from '../rng.js';
 
-// A real maze: tilt the phone (or drag) to roll a small bell from the middle to the right corner exit.
+// A real maze: tilt the phone (or drag) to roll a small silver ball from the middle to the right corner exit.
 // The maze is generated from the team's seed, so every phone on a team sees the same one.
 const N = 7;                 // 7 x 7 cells
 const CS = 1 / N;            // cell size (arena is 0..1)
 const T = 0.014;             // wall thickness
-const R = 0.027;             // bell radius
+const R = 0.027;             // ball radius
 const EXITS = [
   { r: 0, c: 0, name: 'Top left', color: '#E5534B' },
   { r: 0, c: N - 1, name: 'Top right', color: '#F2C14E' },
@@ -21,6 +21,10 @@ function buildMaze(seed) {
   const right = Array.from({ length: N }, () => Array(N).fill(true));
   const down = Array.from({ length: N }, () => Array(N).fill(true));
   const seen = Array.from({ length: N }, () => Array(N).fill(false));
+  // Corners are exit holes, so the paths never run through them: carve the maze around them,
+  // then hang each corner off one neighbour as a dead end.
+  const isCorner = (r, c) => (r === 0 || r === N - 1) && (c === 0 || c === N - 1);
+  EXITS.forEach((e) => (seen[e.r][e.c] = true));
   const stack = [[3, 3]]; seen[3][3] = true;
   while (stack.length) {
     const [r, c] = stack[stack.length - 1];
@@ -30,10 +34,18 @@ function buildMaze(seed) {
     if (a === r) right[r][Math.min(c, b)] = false; else down[Math.min(r, a)][c] = false;
     seen[a][b] = true; stack.push([a, b]);
   }
-  // Knock out a few extra walls so there's more than one route (still a maze, less of a slog).
+  EXITS.forEach(({ r, c }) => {
+    const opts = [];
+    opts.push(() => { right[r][c === 0 ? 0 : c - 1] = false; });   // open toward the side neighbour
+    opts.push(() => { down[r === 0 ? 0 : r - 1][c] = false; });    // open toward the up/down neighbour
+    opts[g.int(2)]();
+  });
+  // Knock out a few extra walls so there's more than one route (still a maze, less of a slog),
+  // never one that touches a corner.
   for (let k = 0; k < 7; k++) {
     const r = g.int(N), c = g.int(N - 1);
-    if (g.next() < 0.5) right[r][c] = false; else if (r < N - 1) down[r][c] = false;
+    if (g.next() < 0.5) { if (!isCorner(r, c) && !isCorner(r, c + 1)) right[r][c] = false; }
+    else if (r < N - 1 && !isCorner(r, c) && !isCorner(r + 1, c)) down[r][c] = false;
   }
   const rects = [];
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
@@ -45,12 +57,12 @@ function buildMaze(seed) {
 
 export default {
   mount(el, { p, solve, fail }) {
-    el.append(h(`<p class="muted">Tilt your phone (or drag your finger) to roll the gold bell through the maze to the right corner. Ask whoever has your manual page which exit.</p>`));
+    el.append(h(`<p class="muted">Tilt your phone (or drag your finger) to roll the silver ball through the maze to the right corner. Ask whoever has your manual page which exit.</p>`));
     const walls = buildMaze(p.mazeSeed || p.q || 'maze');
     const arena = h(`<div style="position:relative;aspect-ratio:1;border-radius:16px;border:3px solid var(--gold);background:radial-gradient(circle at 50% 45%, #1F5A3F, #0A2E21 85%);overflow:hidden;touch-action:none;box-shadow:inset 0 2px 22px rgba(0,0,0,.5)">
       ${walls.map(([x, y, w, hh]) => `<div style="position:absolute;left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${hh * 100}%;background:linear-gradient(#FFE7A3,#C9962E);border-radius:3px;box-shadow:0 2px 3px rgba(0,0,0,.35)"></div>`).join('')}
       ${EXITS.map((e) => `<div style="position:absolute;left:${(e.c + 0.5) * CS * 100}%;top:${(e.r + 0.5) * CS * 100}%;transform:translate(-50%,-50%);width:${CS * 70}%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#020B07 52%,${e.color} 56%,${e.color} 66%,transparent 70%)"></div>`).join('')}
-      <div id="ball" style="position:absolute;left:0;top:0;width:${R * 200}%;aspect-ratio:1;will-change:transform;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))"><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M12 2.5c-.9 0-1.6.7-1.6 1.5v.6C7.4 5.4 5.6 8 5.6 11v4.2L3.8 17.6c-.3.4 0 1 .5 1h15.4c.5 0 .8-.6.5-1l-1.8-2.4V11c0-3-1.8-5.6-4.8-6.4V4c0-.8-.7-1.5-1.6-1.5z" fill="#F2C14E" stroke="#8A6418" stroke-width="1"/><circle cx="12" cy="20.6" r="1.9" fill="#C9962E"/><path d="M8.6 9.5c.4-1.4 1.4-2.4 2.6-2.8" stroke="#FFF4C9" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg></div>
+      <div id="ball" style="position:absolute;left:0;top:0;width:${R * 200}%;aspect-ratio:1;will-change:transform;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))"><div style="width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 34% 30%, #FFFFFF 0 12%, #E8EEF2 30%, #9AA9B3 72%, #5D6B74 100%)"></div></div>
     </div>`);
     el.append(arena);
     const legend = h(`<div class="card" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:14px 16px;margin-top:12px">
@@ -83,7 +95,7 @@ export default {
     function step(now) {
       const dt = Math.min(0.033, (now - last) / 1000); last = now;
       if (!busy) {
-        // Small steps so the faster bell never skips through a wall.
+        // Small steps so the faster ball never skips through a wall.
         const sub = 8, h2 = dt / sub;
         for (let s = 0; s < sub; s++) {
           let ax = tx * 3.4, ay = ty * 3.4;
@@ -105,7 +117,7 @@ export default {
       sfx.click(); haptic(30);
       setTimeout(() => {
         if (p.exits[i] === p.a) { solve(); return; }
-        fail(`Not that exit. The bell rolls back to the middle.`, 3);
+        fail(`Not that exit. The ball rolls back to the middle.`, 3);
         setTimeout(() => { ({ x, y } = start()); ball.style.opacity = '1'; busy = false; }, 600);
       }, 350);
     }

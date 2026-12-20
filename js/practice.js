@@ -9,10 +9,10 @@ import { defaultPhotoSvg, boxSvg } from './art.js';
 const app = document.getElementById('app');
 let content, seed = 'practice-' + Math.random().toString(36).slice(2, 7), mounted = null, panel = null;
 
-const ORDER = ['star', 'knot', 'dial', 'globe', 'merge', 'maze', 'photo', 'wires'];
+const ORDER = ['star', 'knot', 'lights', 'globe', 'merge', 'maze', 'photo', 'wires'];
 const BLURB = {
-  star: 'Tap word studs in the right order', knot: 'Press and hold the right ornament', drawer: 'Tip the phone to open a hidden drawer',
-  maze: 'Tilt a bell through a maze to the right exit', globe: 'Shake, then pick the right word', dial: 'Dial in a Christmas movie year',
+  star: 'Tap four gold charms in the right order', knot: 'Press and hold the right ornament', drawer: 'Tip the phone to open a hidden drawer',
+  maze: 'Tilt a ball through a maze to the right exit', globe: 'Shake, then pick the right word', lights: 'Repeat the flashing lights, with a twist',
   wires: 'Use everyone\'s clues to cut the right strand', merge: 'Christmas 2048 up to Santa', photo: 'Slide a Christmas picture back together'
 };
 const USES_MOTION = { maze: 'tilt', globe: 'shake' };

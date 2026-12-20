@@ -8,5 +8,6 @@ import merge from './merge.js';
 import photo from './photo.js';
 import timeline from './timeline.js';
 import drawer from './drawer.js';
+import lights from './lights.js';
 
-export const LOCKS = { star, knot, maze, globe, dial, wires, merge, photo, timeline, drawer };
+export const LOCKS = { star, knot, maze, globe, dial, wires, merge, photo, timeline, drawer, lights };

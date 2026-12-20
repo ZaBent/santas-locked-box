@@ -45,18 +45,27 @@ with sync_playwright() as pw:
 
     # Front panel: star, tap word studs in order
     tab('The Front')
-    for w in [x.strip() for x in ans['Trace the star'].split('→')]:
-        pg.locator(V + f'button[aria-label="Stud {w}"]').tap(); pg.wait_for_timeout(150)
+    for w in [x.strip() for x in ans['Golden charms'].split('→')]:
+        pg.locator(V + f'button[aria-label="Charm {w}"]').tap(); pg.wait_for_timeout(150)
     results['star word taps'] = cont()
     # Right panel: ornament hold
     tab('The Right')
     drag([center(pg.locator(V + f'button[aria-label="Ornament {ans["Ornament hunt"]}"]'))], hold_ms=2400)
     results['ornament hold'] = cont()
-    # Back panel: year dial
+    # Back panel: light-up sequence, watch then tap following the manual's rule (from the host key)
     tab('The Back')
-    for k, d in enumerate(ans['Year dial']):
-        for _ in range(int(d)): pg.locator(V + f'button[aria-label="Dial {k + 1} up"]').tap()
-    pg.locator(V + '#try').tap(); results['year dial'] = cont()
+    rule = ans['Light-up sequence'].lower().split()
+    rounds = pg.evaluate('window.__lightsRounds')
+    pg.locator(V + 'button', has_text='Play the lights').first.tap()
+    for rnd, seqr in enumerate(rounds):
+        pg.wait_for_timeout(500 + len(seqr) * 650 + 400)
+        for c in seqr:
+            c = c.lower()
+            if rule[0] == 'skip' and c == rule[1]: continue
+            if rule[0] == 'tap' and c == rule[3]: c = rule[1]
+            pg.locator(V + f'button[aria-label="{c.capitalize()} light"]').tap(); pg.wait_for_timeout(150)
+        if rnd < 2: pg.wait_for_timeout(1300)
+    results['light sequence'] = cont()
     # Left panel: snow globe rub + tap the word
     tab('The Left')
     gx, gy = center(pg.locator(V + '#globe'))
@@ -94,8 +103,9 @@ with sync_playwright() as pw:
     pg.evaluate('window.__slb.testSolve()'); pg.wait_for_timeout(2200); cont()
     # Front drawer: wires, cut the strand all clues point to
     tab('The Front')
-    color = ans['Tangled lights'].split(' ')[0].lower()
-    pg.locator(V + f'button[aria-label="Cut the {color} strand"]').tap(); pg.wait_for_timeout(600); cont(); pg.wait_for_timeout(600)
+    num = ans['Tangled lights'].split(' ')[1]
+    pg.screenshot(path=f'/tmp/touch-{FAM}-wires.png', full_page=True)
+    pg.locator(V + f'button[aria-label="Cut strand {num}"]').tap(); pg.wait_for_timeout(600); cont(); pg.wait_for_timeout(600)
     results['wire cut -> lid'] = pg.locator('button[aria-label="Dial 1 up"]:visible').count() > 0
     # Lid finale: family dial
     pg.wait_for_timeout(800)

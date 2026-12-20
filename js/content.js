@@ -19,7 +19,7 @@ export const TAGS = ['TINSEL', 'HOLLY', 'COCOA', 'SLEIGH', 'GARLAND', 'MITTEN', 
 export const DEFAULT_LAYOUT = [
   { id: 'A1', face: 'A', type: 'star', helpers: ['D'], stage: 'Panel' },
   { id: 'B1', face: 'B', type: 'knot', helpers: ['A'], stage: 'Panel' },
-  { id: 'C1', face: 'C', type: 'dial', helpers: ['B'], stage: 'Panel' },
+  { id: 'C1', face: 'C', type: 'lights', helpers: ['B'], stage: 'Panel' },
   { id: 'D1', face: 'D', type: 'globe', helpers: ['C'], stage: 'Panel' },
   { id: 'B2', face: 'B', type: 'merge', helpers: [], stage: 'Drawer', after: 'A1' },
   { id: 'C2', face: 'C', type: 'maze', helpers: ['D'], stage: 'Drawer', after: 'B1' },
@@ -28,8 +28,8 @@ export const DEFAULT_LAYOUT = [
 ];
 
 export const LOCK_TITLES = {
-  star: 'Trace the star', knot: 'Ornament hunt', timeline: 'Family timeline', drawer: 'Secret drawer', maze: 'Marble maze', globe: 'Snow globe',
-  dial: 'Year dial', lid: 'The Lid', wires: 'Tangled lights', merge: 'Christmas 2048', photo: 'Picture puzzle'
+  star: 'Golden charms', knot: 'Ornament hunt', timeline: 'Family timeline', drawer: 'Secret drawer', maze: 'Marble maze', globe: 'Snow globe',
+  dial: 'Year dial', lights: 'Light-up sequence', lid: 'The Lid', wires: 'Tangled lights', merge: 'Christmas 2048', photo: 'Picture puzzle'
 };
 
 // "The Twelve Days of Christmas" (traditional, 18th century).
@@ -149,45 +149,66 @@ export function codePieces(code, n) {
   return out;
 }
 
-// Tangled lights: 5 strands, top to bottom. The cutter sees the lights; teammates hold clues about
-// the one strand to cut. EVERY clue is true of that strand, and only that strand fits them all.
+// Tangled lights: 5 strands, top to bottom, each with a row of colored bulbs (some dark).
+// The cutter sees the lights; teammates hold clues about the one strand to cut. EVERY clue is
+// true of that strand, and only that strand fits them all. Clues are mostly about the bulbs.
 const POS = ['top', 'second', 'middle', 'fourth', 'bottom'];
-function wireClues(strands, r) {
+const BULB_COLORS = ['Red', 'Gold', 'Blue', 'Green', 'White'];
+function wireClues(strands) {
   const n = strands.length;
   const cands = [];
-  const add = (text, test) => cands.push({ text, test });
-  ['Red', 'Gold', 'Blue', 'Green', 'White'].forEach((c) => add(`It is not the ${c.toLowerCase()} strand.`, (i) => strands[i].color !== c));
-  ['Red', 'Gold', 'Blue', 'Green', 'White'].forEach((c) => {
-    add(`It is somewhere below the ${c.toLowerCase()} strand.`, (i) => strands.findIndex((s) => s.color === c) < i);
-    add(`It is somewhere above the ${c.toLowerCase()} strand.`, (i) => strands.findIndex((s) => s.color === c) > i);
+  const add = (text, test, kind = 'bulb') => cands.push({ text, test, kind });
+  const lit = (s) => s.bulbs.filter((b) => !b.dark);
+  const count = (s, c) => lit(s).filter((b) => b.color === c).length;
+  const darkN = (s) => s.bulbs.filter((b) => b.dark).length;
+  for (let k = 3; k <= 6; k++) add(`It has exactly ${k} bulbs, counting dark ones.`, (i) => strands[i].bulbs.length === k);
+  add('It has 5 or more bulbs, counting dark ones.', (i) => strands[i].bulbs.length >= 5);
+  add('It has 4 bulbs or fewer, counting dark ones.', (i) => strands[i].bulbs.length <= 4);
+  add('It has an even number of lit bulbs.', (i) => lit(strands[i]).length % 2 === 0);
+  add('It has an odd number of lit bulbs.', (i) => lit(strands[i]).length % 2 === 1);
+  BULB_COLORS.forEach((c) => {
+    const lc = c.toLowerCase();
+    add(`It has at least one lit ${lc} bulb.`, (i) => count(strands[i], c) >= 1);
+    add(`It has no lit ${lc} bulbs.`, (i) => count(strands[i], c) === 0);
+    add(`It has two or more lit ${lc} bulbs.`, (i) => count(strands[i], c) >= 2);
+    add(`Its first bulb on the left is ${lc} and lit.`, (i) => !strands[i].bulbs[0].dark && strands[i].bulbs[0].color === c);
+    add(`Its last bulb on the right is not ${lc}.`, (i) => { const b = strands[i].bulbs.at(-1); return b.dark || b.color !== c; });
   });
-  add('It is not the top strand or the bottom strand.', (i) => i > 0 && i < n - 1);
-  add('It is in the top half: one of the top two strands.', (i) => i < 2);
-  add('It is in the bottom half: one of the bottom two strands.', (i) => i > 2);
-  add('It has a dark bulb.', (i) => strands[i].dark);
-  add('All of its bulbs are lit.', (i) => !strands[i].dark);
-  add('It has an even number of bulbs (count the dark one too).', (i) => strands[i].bulbs % 2 === 0);
-  add('It has an odd number of bulbs (count the dark one too).', (i) => strands[i].bulbs % 2 === 1);
-  add('It has more bulbs than the strand directly above it.', (i) => i > 0 && strands[i].bulbs > strands[i - 1].bulbs);
-  add('It has fewer bulbs than the strand directly below it.', (i) => i < n - 1 && strands[i].bulbs < strands[i + 1].bulbs);
-  add('It has at least 4 bulbs.', (i) => strands[i].bulbs >= 4);
-  add('It has 3 bulbs or fewer.', (i) => strands[i].bulbs <= 3);
-  add('The strand right next to it, above or below, has a dark bulb.', (i) => (i > 0 && strands[i - 1].dark) || (i < n - 1 && strands[i + 1].dark));
-  add('No strand touching it, above or below, has a dark bulb.', (i) => !((i > 0 && strands[i - 1].dark) || (i < n - 1 && strands[i + 1].dark)));
+  [['Red', 'Green'], ['Gold', 'Blue'], ['White', 'Red'], ['Blue', 'Green'], ['Gold', 'White']].forEach(([x, y]) => {
+    add(`It has more lit ${x.toLowerCase()} bulbs than lit ${y.toLowerCase()} bulbs.`, (i) => count(strands[i], x) > count(strands[i], y));
+  });
+  add('It has at least one dark bulb.', (i) => darkN(strands[i]) >= 1);
+  add('Every one of its bulbs is lit.', (i) => darkN(strands[i]) === 0);
+  add('It has exactly one dark bulb.', (i) => darkN(strands[i]) === 1);
+  add('Its lit bulbs are all different colors.', (i) => { const c = lit(strands[i]).map((b) => b.color); return new Set(c).size === c.length; });
+  add('Two lit bulbs of the same color sit right next to each other on it.', (i) => strands[i].bulbs.some((b, k) => k > 0 && !b.dark && !strands[i].bulbs[k - 1].dark && b.color === strands[i].bulbs[k - 1].color));
+  add('It has more lit bulbs than the strand directly above it.', (i) => i > 0 && lit(strands[i]).length > lit(strands[i - 1]).length, 'pos');
+  add('It has fewer lit bulbs than the strand directly below it.', (i) => i < n - 1 && lit(strands[i]).length < lit(strands[i + 1]).length, 'pos');
+  add('A strand touching it, above or below, has a dark bulb.', (i) => (i > 0 && darkN(strands[i - 1])) || (i < n - 1 && darkN(strands[i + 1])), 'pos');
+  add('It is not the top strand or the bottom strand.', (i) => i > 0 && i < n - 1, 'pos');
   return cands;
 }
 function makeWires(r) {
-  for (let tries = 0; tries < 200; tries++) {
-    const colors = r.shuffle(['Red', 'Gold', 'Blue', 'Green', 'White']);
-    const strands = colors.map((color) => ({ color, bulbs: 2 + r.int(4), dark: false }));
-    r.shuffle([0, 1, 2, 3, 4]).slice(0, r.pick([1, 2, 2, 3])).forEach((i) => (strands[i].dark = true));
+  for (let tries = 0; tries < 400; tries++) {
+    const strands = [0, 1, 2, 3, 4].map(() => {
+      const len = 3 + r.int(4);
+      return { bulbs: Array.from({ length: len }, () => ({ color: r.pick(BULB_COLORS), dark: false })) };
+    });
+    // 3-5 dark bulbs spread over the strands.
+    for (let k = 3 + r.int(3); k > 0; k--) { const s = r.pick(strands); r.pick(s.bulbs).dark = true; }
+    if (strands.some((s) => s.bulbs.every((b) => b.dark))) continue;
     const answer = r.int(5);
-    const cands = wireClues(strands, r).filter((c) => c.test(answer));
-    // Only clues that alone leave at least 2 strands possible, so no single helper can solve it.
-    const weak = r.shuffle(cands.filter((c) => [0, 1, 2, 3, 4].filter((i) => c.test(i)).length >= 2));
+    const ok = (c) => [0, 1, 2, 3, 4].filter((i) => c.test(i)).length >= 2; // no single clue gives it away
+    const cands = wireClues(strands).filter((c) => c.test(answer) && ok(c));
+    // Bulb clues first; at most one position clue.
+    // One clue per kind of clue (so it isn't all "has a red bulb"), kinds in random order.
+    const fam = new Map();
+    r.shuffle(cands).forEach((c) => { const k = c.text.replace(/red|gold|blue|green|white|\d/g, '_'); if (!fam.has(k)) fam.set(k, c); });
+    const picks = [...fam.values()];
+    const order = [...r.shuffle(picks.filter((c) => c.kind === 'bulb')), ...r.shuffle(picks.filter((c) => c.kind === 'pos')).slice(0, 1)];
     let left = [0, 1, 2, 3, 4];
     const chosen = [];
-    for (const c of weak) {
+    for (const c of order) {
       const next = left.filter((i) => c.test(i));
       if (next.length < left.length) { chosen.push(c); left = next; }
       if (left.length === 1) break;
@@ -195,9 +216,8 @@ function makeWires(r) {
     if (left.length !== 1 || chosen.length < 3 || chosen.length > 5) continue;
     return { strands, answer, clues: r.shuffle(chosen).map((c) => c.text) };
   }
-  // Fallback (practically never): simple unique description.
-  const strands = ['Red', 'Gold', 'Blue', 'Green', 'White'].map((color, i) => ({ color, bulbs: 2 + i % 3, dark: i === 1 }));
-  return { strands, answer: 2, clues: ['It is not the top strand or the bottom strand.', 'All of its bulbs are lit.', 'It is somewhere above the green strand.'] };
+  const strands = [0, 1, 2, 3, 4].map((i) => ({ bulbs: BULB_COLORS.slice(0, 3 + (i % 3)).map((color, k) => ({ color, dark: k === i % 2 })) }));
+  return { strands, answer: 2, clues: ['It is not the top strand or the bottom strand.', 'It has exactly 5 bulbs, counting dark ones.', 'It has at least one lit gold bulb.'] };
 }
 
 export function teamPlan(content, gameSeed, teamId, teamIndex) {
@@ -252,6 +272,18 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
       p.q = q.q; p.a = String(q.a).replace(/\D/g, '');
     } else if (L.type === 'wires') {
       Object.assign(p, makeWires(lr));
+    } else if (L.type === 'lights') {
+      // Six colored lights; three rounds of 4, 5 and 6 flashes. The rule (skip one color, or tap
+      // another color in its place) is only on a teammate's manual page.
+      const cols = ['Red', 'Gold', 'Blue', 'Green', 'White', 'Purple'];
+      const color = lr.pick(cols);
+      p.rule = lr.int(2) ? { kind: 'skip', color } : { kind: 'swap', color, to: lr.pick(cols.filter((c) => c !== color)) };
+      p.rounds = [4, 5, 6].map((len) => {
+        const seq = [];
+        for (let k = 0; k < len; k++) { let c; do { c = lr.pick(cols); } while (c === seq[k - 1]); seq.push(c); }
+        if (!seq.includes(color)) { let k = 1 + lr.int(len - 1); seq[k] = color; if (seq[k - 1] === color || seq[k + 1] === color) seq[k] = color; }
+        return seq;
+      });
     } else if (L.type === 'merge') {
       p.target = content.mergeTarget || MERGE_TIERS.length;
     } else if (L.type === 'drawer') {
@@ -288,8 +320,8 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
 export function manualPage(L, p, content, viewerFaces) {
   const exception = content.wireException;
   switch (L.type) {
-    case 'star': return { title: 'Trace the star', lines: [
-      `${FACES[L.face].name} has 9 brass studs, each engraved with a name or word. Work out these four answers and have them tap the studs in this order:`,
+    case 'star': return { title: 'Golden charms', lines: [
+      `${FACES[L.face].name} has 9 Christmas-shaped gold charms, each engraved with a name or word. Work out these four answers and have them tap the charms in this order:`,
       ...p.pathQs.map((q, i) => `${i + 1}. ${q}`) ] };
     case 'knot': return { title: 'Ornament hunt', lines: [
       `${FACES[L.face].name} has a tree with 12 numbered ornaments. The right one opens the panel when held for 2 seconds.`,
@@ -306,7 +338,13 @@ export function manualPage(L, p, content, viewerFaces) {
       `The right exit: ${p.q}.` ] };
     case 'globe': return { title: 'Snow globe', lines: [
       `${FACES[L.face].name} has a snow globe. After a good shake, three words show through the snow.`,
-      `The right number: ${p.q}.` ] };
+      `The right word: ${p.q}.` ] };
+    case 'lights': return { title: 'Light-up sequence', lines: [
+      `${FACES[L.face].name} has six Christmas lights that flash a pattern: three rounds, each longer. They repeat each pattern by tapping the lights.`,
+      p.rule.kind === 'skip'
+        ? `The catch: whenever the ${p.rule.color.toLowerCase()} light flashes, they must NOT tap it. Skip it and tap every other light in order.`
+        : `The catch: whenever the ${p.rule.color.toLowerCase()} light flashes, they must tap the ${p.rule.to.toLowerCase()} light instead. Every other light is tapped as it flashed.`,
+      'Tell them before they start. A wrong tap makes them start the round over.' ] };
     case 'dial': return { title: 'Year dial', lines: [
       `${FACES[L.face].name} has a brass dial that takes a four-digit year. Nothing on their screen says which year.`,
       `Engraved inside this page: "${p.q}."` ] };
@@ -315,9 +353,9 @@ export function manualPage(L, p, content, viewerFaces) {
       const mine = p.clues.map((t, i) => ({ t, n: i + 1, face: L.helpers[i % L.helpers.length] }))
         .filter((c) => !viewerFaces || viewerFaces.includes(c.face));
       return { title: 'Tangled lights', lines: [
-        `${FACES[L.face].name} has five light strands and must cut one. You hold ${mine.length === p.clues.length ? 'every' : mine.length} clue${mine.length === 1 ? '' : 's'} out of ${p.clues.length}; teammates hold the rest. Every clue is true of the strand to cut.`,
+        `${FACES[L.face].name} has five light strands and must cut one. ${mine.length === p.clues.length ? `You hold all ${p.clues.length} clues.` : `You hold ${mine.length} clue${mine.length === 1 ? '' : 's'} out of ${p.clues.length}; teammates hold the rest.`} Every clue is true of the strand to cut.`,
         ...mine.map((c) => `Clue ${c.n}: ${c.t}`),
-        'Have them describe their strands top to bottom, then put all the clues together. Only one strand fits them all.' ] };
+        "Have them describe each strand's bulbs top to bottom (colors, how many, which are dark), then put all the clues together. Only one strand fits them all." ] };
     }
     case 'photo': return { title: 'Picture puzzle', lines: [
       `${FACES[L.face].name} is sliding a scrambled Christmas picture back together. This is what it looks like when it's done.` ], image: p.src };

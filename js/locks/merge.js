@@ -4,7 +4,8 @@ import { TIER_ART } from '../art.js';
 import { MERGE_TIERS } from '../content.js';
 
 // Christmas 2048: merge matching tiles up to Santa. One snow-globe reshuffle when stuck.
-const N = 4, GAP = 8;
+const N = 4, GAP = 8, SLIDE = 140;
+const SLIDE_CSS = `left ${SLIDE}ms cubic-bezier(.2,.7,.3,1), top ${SLIDE}ms cubic-bezier(.2,.7,.3,1)`;
 
 export default {
   mount(el, { p, solve, saved, save }) {
@@ -27,7 +28,7 @@ export default {
       t.el.style.width = t.el.style.height = c + 'px';
       t.el.style.left = GAP + t.c * (c + GAP) + 'px';
       t.el.style.top = GAP + t.r * (c + GAP) + 'px';
-      if (instant) { void t.el.offsetWidth; t.el.style.transition = ''; }
+      if (instant) { void t.el.offsetWidth; t.el.style.transition = SLIDE_CSS; }
     }
     function paint(t) {
       const a = TIER_ART[t.v];
@@ -41,7 +42,7 @@ export default {
       tiles.forEach((t) => place(t, true));
     }
     function make(v, r, c, pop = true) {
-      const t = { id: nextId++, v, r, c, el: h(`<div role="img" style="position:absolute;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:left .11s ease, top .11s ease;box-shadow:0 3px 0 rgba(0,0,0,.25)"></div>`) };
+      const t = { id: nextId++, v, r, c, el: h(`<div role="img" style="position:absolute;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 3px 0 rgba(0,0,0,.25)"></div>`) };
       paint(t); board.append(t.el); place(t, true);
       if (pop) t.el.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 160, easing: 'ease-out' });
       tiles.push(t);
@@ -79,7 +80,7 @@ export default {
           if (nr < 0 || nr >= N || nc < 0 || nc >= N) break;
           const o = at(nr, nc);
           if (!o) { r = nr; c = nc; continue; }
-          if (o.v === t.v && !fused.has(o.id) && o.v < TIER_ART.length - 1) { t.dead = true; fused.add(o.id); merged.push([t, o]); r = nr; c = nc; }
+          if (o.v === t.v && !fused.has(o.id) && o.v < TIER_ART.length - 1) { t.dead = true; t.el.style.zIndex = 3; fused.add(o.id); merged.push([t, o]); r = nr; c = nc; }
           break;
         }
         if (r !== t.r || c !== t.c) { t.r = r; t.c = c; place(t); moved = true; }
@@ -88,16 +89,24 @@ export default {
       busy = true; sfx.tick();
       setTimeout(() => {
         merged.forEach(([a, b]) => {
-          a.el.remove(); tiles = tiles.filter((x) => x !== a);
+          // The sliding tile lands on its twin and melts into it; the twin pops up as the next tier.
+          a.el.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.55)', opacity: 0 }], { duration: 110, easing: 'ease-in', fill: 'forwards' });
+          setTimeout(() => { a.el.remove(); }, 110);
+          tiles = tiles.filter((x) => x !== a);
           b.v += 1; paint(b);
-          b.el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 180 });
+          b.el.style.zIndex = 2;
+          b.el.animate([
+            { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(255,231,163,0)' },
+            { transform: 'scale(1.22)', boxShadow: '0 0 0 6px rgba(255,231,163,.55)', offset: 0.45 },
+            { transform: 'scale(1)', boxShadow: '0 3px 0 rgba(0,0,0,.25)' }], { duration: 240, easing: 'ease-out' });
+          setTimeout(() => { b.el.style.zIndex = ''; }, 250);
           if (b.v > bestTier) { bestTier = b.v; best.querySelector('#best').textContent = MERGE_TIERS[b.v]; sfx.chime(); haptic([15, 20, 30]); }
         });
         if (merged.length) haptic(8);
         spawn(); busy = false; persist();
-        if (bestTier >= goal) { won = true; setTimeout(solve, 700); return; }
+        if (bestTier >= goal) { won = true; setTimeout(solve, 900); return; }
         if (!canMove()) stuck();
-      }, 115);
+      }, SLIDE);
     }
     function stuck() {
       if (shakes > 0) { bar.querySelector('#shake').classList.add('shake'); }
