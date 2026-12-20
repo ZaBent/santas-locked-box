@@ -1,8 +1,6 @@
 {
   "family": "Erwin Family",
   "title": "Santa's Locked Box",
-  "lockboxCode": "1225",
-  "finalMessage": "Show this screen to Zach to claim your prize!",
   "pools": {
     "years": [
       {

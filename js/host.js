@@ -53,7 +53,7 @@ function todoWarnings() {
   const pools = content.pools || {};
   const all = Object.values(pools).flat();
   const madeUp = all.filter((x) => x && x.madeUp).length;
-  const todo = /TODO/i.test(JSON.stringify(pools) + (content.lockboxCode || ''));
+  const todo = /TODO/i.test(JSON.stringify(pools));
   const out = [];
   if (madeUp) out.push(`This game still uses ${madeUp} made-up test answer${madeUp > 1 ? 's' : ''}. Fine for practice; swap in real ones before the party.`);
   if (todo) out.push('Some family answers in the content file still say TODO.');
@@ -71,6 +71,7 @@ function render() {
     <div class="topbar"><div><div class="eyebrow">HQ · ${esc(content.family || family)}${isLocalMode() ? ' · local test mode' : ''}</div><h1>Santa's Locked Box</h1></div>
     <div class="row"><a class="btn ghost small" href="practice.html" target="_blank" style="display:inline-grid;place-items:center;text-decoration:none">Practice puzzles</a><button class="btn ghost small" id="ans">${showAnswers ? 'Hide answers' : 'Show answers'}</button></div></div>
     ${warn ? `<div class="panel" style="border-color:var(--gold);color:var(--gold);font-weight:600">${warn}</div>` : ''}
+    ${order.length && teams[order[0]] ? `<div class="panel" style="border-color:var(--gold);text-align:center"><div class="eyebrow">Winner</div><h1>Team ${esc(teams[order[0]].name)} opened the box first!</h1></div>` : ''}
     <div class="hq">
       <div class="panel">
         <div class="eyebrow">Scan to join</div>

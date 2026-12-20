@@ -117,7 +117,7 @@ with sync_playwright() as pw:
         for _ in range(int(d)): pg.locator(f'button[aria-label="Dial {k + 1} up"]').tap()
     pg.screenshot(path=f'/tmp/touch-{FAM}-lid.png')
     pg.locator('#try').tap(); pg.wait_for_timeout(1500)
-    results['lid dial -> finale'] = 'The box is open' in pg.inner_text('body')
+    results['lid dial -> finale'] = 'You win!' in pg.inner_text('body')
     pg.screenshot(path=f'/tmp/touch-{FAM}-finale.png')
     print(FAM, results)
     print('PAGE ERRORS:', errs)

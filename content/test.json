@@ -1,11 +1,12 @@
 {
   "family": "Test Game",
   "title": "Santa's Locked Box",
-  "lockboxCode": "1225",
-  "finalMessage": "Test run complete! The lockbox code is 1225.",
   "pools": {
     "years": [
-      { "q": "The year this game was made", "a": "2026" }
+      {
+        "q": "The year this game was made",
+        "a": "2026"
+      }
     ],
     "smallNumbers": [],
     "choices": [],

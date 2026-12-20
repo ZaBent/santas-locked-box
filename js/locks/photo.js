@@ -2,7 +2,7 @@ import { h, esc } from '../ui.js';
 import { sfx, haptic } from '../fx.js';
 import { defaultPhotoSvg } from '../art.js';
 
-// Classic 3x3 sliding puzzle of a family photo: one empty space, slide tiles until the picture is whole.
+// Classic 3x3 sliding puzzle of a Christmas picture: one empty space, slide tiles until the picture is whole.
 // If the content gives a question, it's asked once the picture is complete.
 export default {
   mount(el, { p, solve, fail, saved, save }) {

@@ -274,7 +274,7 @@ function renderFace(body, team, p, face, L) {
   const fl = content.layout.filter((x) => x.face === face);
   body.append(h(`<div class="progress">${fl.map((x) => `<span class="${lockState(team, x) === 'solved' ? 'done' : x === L ? 'now' : ''}"></span>`).join('')}</div>`));
   if (!L) {
-    body.append(h(`<div class="solved">${boxSvg([face], { width: 140 })}<h2>${FACES[face].name} is fully open</h2><p class="muted">Help your teammates with your manual. When every piece of the code is found, the core opens.</p></div>`));
+    body.append(h(`<div class="solved">${boxSvg([face], { width: 140 })}<h2>${FACES[face].name} is fully open</h2><p class="muted">Help your teammates with your manual. When every panel and drawer is open, the whole team opens the Lid.</p></div>`));
     return;
   }
   const st = lockState(team, L);
@@ -393,19 +393,23 @@ function renderLid(team) {
 }
 
 function renderFinale(team) {
-  const order = Object.entries(state.finished || {}).sort((a, b) => a[1] - b[1]).map(([t]) => t);
+  const fin = state.finished || {};
+  const order = Object.entries(fin).sort((a, b) => a[1] - b[1]).map(([t]) => t);
   const place = order.indexOf(team.tid) + 1;
   const ord = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'][place] || place + 'th';
+  const secs = state.startedAt && fin[team.tid] ? Math.max(0, Math.round((fin[team.tid] - state.startedAt) / 1000)) : null;
+  const time = secs == null ? '' : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  const winner = order[0] && state.teams?.[order[0]];
   sfx.chime(); haptic([40, 40, 120]);
   app.append(h(`<div class="screen center" style="align-items:center;justify-content:center;text-align:center">
     ${giftSvg(true)}
-    <div class="eyebrow">Team ${esc(team.name)} · finished ${ord}</div>
-    <h1 style="font-size:40px">The box is open!</h1>
+    <div class="eyebrow">Team ${esc(team.name)}${time ? ` · ${time}` : ''}</div>
+    <h1 style="font-size:40px">${place === 1 ? 'You win!' : 'The box is open!'}</h1>
     <div class="card" style="align-items:center;width:100%">
-      <div class="muted" style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">Lockbox code</div>
-      <div style="font-family:var(--display);font-size:64px;font-weight:700;letter-spacing:.12em;line-height:1">${esc(content.lockboxCode || '')}</div>
+      <div class="muted" style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">Finished</div>
+      <div style="font-family:var(--display);font-size:64px;font-weight:700;line-height:1">${ord}</div>
     </div>
-    <p style="font-size:17px">${esc(content.finalMessage || 'Run to the box!')}</p>
+    <p style="font-size:17px">${place === 1 ? 'Your team opened the box first. Merry Christmas!' : `Team ${esc(winner ? winner.name : '')} opened theirs first. Nice work getting yours open!`}</p>
   </div>`));
 }
 

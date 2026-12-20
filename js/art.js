@@ -1,6 +1,35 @@
 // Small hand-drawn SVG art used across the game.
+// The built-in sliding-puzzle picture: a 3x3 grid where every square holds its own whole picture,
+// so it's always clear where a piece goes. The bottom-right square (the empty space) is plain snow.
 export function defaultPhotoSvg() {
-  return `<svg viewBox="0 0 300 300" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="300" fill="#0E3B2A"/><circle cx="60" cy="50" r="3" fill="#FFF8EE"/><circle cx="240" cy="70" r="2" fill="#FFF8EE"/><circle cx="200" cy="30" r="2.5" fill="#FFF8EE"/><circle cx="30" cy="140" r="2" fill="#FFF8EE"/><circle cx="270" cy="150" r="2.5" fill="#FFF8EE"/><polygon points="150,40 230,190 70,190" fill="#2C8A57"/><polygon points="150,80 250,240 50,240" fill="#1F6B44"/><rect x="138" y="240" width="24" height="34" fill="#7A4A1E"/><polygon points="150,22 156,38 172,38 159,47 164,62 150,53 136,62 141,47 128,38 144,38" fill="#F2C14E"/><circle cx="120" cy="150" r="9" fill="#C8242F"/><circle cx="180" cy="175" r="9" fill="#F2C14E"/><circle cx="140" cy="205" r="9" fill="#4A8FE7"/><circle cx="200" cy="225" r="9" fill="#C8242F"/><circle cx="100" cy="225" r="9" fill="#FFF8EE"/><rect x="20" y="262" width="60" height="30" fill="#C8242F"/><rect x="46" y="262" width="8" height="30" fill="#F2C14E"/><rect x="220" y="258" width="56" height="34" fill="#F2C14E"/><rect x="244" y="258" width="8" height="34" fill="#C8242F"/></svg>`;
+  const num = (k, x, y) => `<g><circle cx="${x + 14}" cy="${y + 14}" r="10" fill="#0E3B2A" opacity=".85"/><text x="${x + 14}" y="${y + 18.5}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="13" font-weight="800" fill="#FFF8EE">${k}</text></g>`;
+  const items = [
+    // 1 moon
+    `<mask id="phmoon"><rect width="100" height="100" fill="#fff"/><circle cx="63" cy="43" r="23" fill="#000"/></mask><circle cx="50" cy="52" r="26" fill="#FFF1C9" mask="url(#phmoon)"/><circle cx="82" cy="30" r="2" fill="#FFF8EE"/><circle cx="78" cy="80" r="2.5" fill="#FFF8EE"/><circle cx="24" cy="22" r="1.8" fill="#FFF8EE"/>`,
+    // 2 shooting star
+    `<path d="M20 78 L62 40" stroke="#F2C14E" stroke-width="5" stroke-linecap="round" opacity=".55"/><path d="M66 22l5.3 11.8 12.9 1.2-9.8 8.5 2.9 12.6L66 49.5l-11.3 6.6 2.9-12.6-9.8-8.5 12.9-1.2z" fill="#F2C14E" stroke="#FFF1C9" stroke-width="1.5"/>`,
+    // 3 snowflake
+    `<g stroke="#DDF0FF" stroke-width="5" stroke-linecap="round" fill="none"><path d="M50 20v60M24 35l52 30M24 65l52-30"/><path d="M42 26l8 8 8-8M42 74l8-8 8 8M24 46l11-3-3-11M76 54l-11 3 3 11M24 54l11 3-3 11M76 46l-11-3 3-11"/></g>`,
+    // 4 tree
+    `<polygon points="50,12 76,52 24,52" fill="#2C8A57"/><polygon points="50,30 84,78 16,78" fill="#1F6B44"/><rect x="44" y="78" width="12" height="12" fill="#7A4A1E"/><circle cx="40" cy="60" r="4.5" fill="#C8242F"/><circle cx="60" cy="68" r="4.5" fill="#F2C14E"/><circle cx="52" cy="44" r="4" fill="#4A8FE7"/><path d="M50 6l2.6 5.4 5.9.6-4.4 4 1.3 5.8L50 18.8l-5.4 3 1.3-5.8-4.4-4 5.9-.6z" fill="#F2C14E"/>`,
+    // 5 house
+    `<polygon points="50,18 86,48 14,48" fill="#C8242F"/><path d="M14 48 L50 18 L86 48" fill="none" stroke="#FFF8EE" stroke-width="5" stroke-linejoin="round"/><rect x="22" y="48" width="56" height="38" fill="#8A5A2B"/><rect x="31" y="56" width="16" height="14" fill="#FFD66B"/><rect x="56" y="60" width="13" height="26" fill="#5B3A1A"/><circle cx="66" cy="74" r="1.5" fill="#F2C14E"/>`,
+    // 6 snowman
+    `<circle cx="50" cy="70" r="18" fill="#FFF8EE"/><circle cx="50" cy="40" r="13" fill="#FFF8EE"/><rect x="39" y="18" width="22" height="12" fill="#222"/><rect x="34" y="28" width="32" height="4" fill="#222"/><circle cx="45" cy="38" r="1.8" fill="#222"/><circle cx="55" cy="38" r="1.8" fill="#222"/><path d="M50 42l9 3-9 2z" fill="#F08A24"/><rect x="38" y="51" width="24" height="5" rx="2" fill="#C8242F"/><circle cx="50" cy="66" r="2" fill="#222"/><circle cx="50" cy="75" r="2" fill="#222"/>`,
+    // 7 present
+    `<rect x="22" y="40" width="56" height="44" rx="3" fill="#C8242F"/><rect x="18" y="32" width="64" height="12" rx="3" fill="#E03A44"/><rect x="45" y="32" width="10" height="52" fill="#F2C14E"/><path d="M50 32c-6-14-22-12-16-2 2 3 9 3 16 2zM50 32c6-14 22-12 16-2-2 3-9 3-16 2z" fill="#F2C14E"/>`,
+    // 8 sled
+    `<rect x="22" y="50" width="56" height="12" rx="3" fill="#C8242F"/><rect x="28" y="44" width="44" height="6" rx="2" fill="#E03A44"/><path d="M18 72 H78 C88 72 90 60 82 58" fill="none" stroke="#5B3A1A" stroke-width="5" stroke-linecap="round"/><path d="M34 62v10M66 62v10" stroke="#5B3A1A" stroke-width="5"/>`
+  ];
+  const cells = items.map((g, k) => {
+    const x = (k % 3) * 100, y = Math.floor(k / 3) * 100;
+    return `<g transform="translate(${x} ${y})">${g}</g>${num(k + 1, x, y)}`;
+  }).join('');
+  return `<svg viewBox="0 0 300 300" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="phsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2340"/><stop offset=".62" stop-color="#1D4C7A"/><stop offset=".64" stop-color="#EAF4FB"/><stop offset="1" stop-color="#CFE3F1"/></linearGradient></defs>
+    <rect width="300" height="300" fill="url(#phsky)"/>
+    ${cells}
+  </svg>`;
 }
 
 // Christmas 2048 tiers: background, text colour, image (Microsoft Fluent Emoji, MIT; see assets/tiles).
