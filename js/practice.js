@@ -4,7 +4,7 @@ import { loadContent, teamPlan, LOCK_TITLES, FACES, manualPage } from './content
 import { LOCKS } from './locks/index.js';
 import { sfx, haptic, motion } from './fx.js';
 import { h, esc } from './ui.js';
-import { defaultPhotoSvg, boxSvg } from './art.js';
+import { defaultPhotoSvg, boxSvg, box3dSvg } from './art.js';
 
 const app = document.getElementById('app');
 let content, seed = 'practice-' + Math.random().toString(36).slice(2, 7), mounted = null, panel = null;
@@ -23,6 +23,7 @@ function menu() {
   const el = h(`<div class="screen">
     <div style="display:flex;flex-direction:column;gap:6px"><div class="eyebrow">Practice</div><h1>Try each puzzle</h1>
       <p class="muted">Play any puzzle on its own. Nothing here touches the real games.</p></div>
+    ${box3dSvg({ width: 220 })}
     <div class="card" style="flex-direction:row;align-items:center;gap:14px"><div style="width:110px;flex-shrink:0">${boxSvg([], { width: 110 })}</div>
       <p style="font-size:14px">In the real game each player holds one side of the box: <b>Front</b>, <b>Right</b>, <b>Back</b> or <b>Left</b>. Each side has a panel and a drawer, and solving your panel opens a teammate's drawer. When all 8 are open, the whole team opens the <b>Lid</b>.</p></div>
     <div class="panel" id="mot"></div>

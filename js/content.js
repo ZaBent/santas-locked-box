@@ -91,7 +91,30 @@ export const CHOICE_TRIVIA = [
   { q: "Scott Calvin's son in The Santa Clause", a: 'Charlie', wrong: ['Bernard', 'Neal', 'Tommy'] },
   { q: 'The head elf in The Santa Clause', a: 'Bernard', wrong: ['Judy', 'Curtis', 'Neal'] },
   { q: 'What brings Frosty the Snowman to life', a: 'A magic hat', wrong: ['A scarf', 'A broom', 'A pipe'] },
-  { q: 'The narrator of the 1966 How the Grinch Stole Christmas!', a: 'Boris Karloff', wrong: ['Vincent Price', 'Bela Lugosi', 'Burl Ives'] }
+  { q: 'The narrator of the 1966 How the Grinch Stole Christmas!', a: 'Boris Karloff', wrong: ['Vincent Price', 'Bela Lugosi', 'Burl Ives'] },
+  { q: 'The department store where Buddy gets a job in Elf', a: 'Gimbels', wrong: ["Macy's", 'Woolworth', 'Sears'] },
+  { q: "Buddy's dad's first name in Elf", a: 'Walter', wrong: ['Frank', 'Leon', 'Miles'] },
+  { q: 'Who plays Buddy in Elf', a: 'Will Ferrell', wrong: ['Jim Carrey', 'Jack Black', 'Adam Sandler'] },
+  { q: 'Who plays the Grinch in the 2000 live-action movie', a: 'Jim Carrey', wrong: ['Will Ferrell', 'Steve Martin', 'Mike Myers'] },
+  { q: 'Who plays Clark Griswold in Christmas Vacation', a: 'Chevy Chase', wrong: ['Steve Martin', 'Bill Murray', 'Dan Aykroyd'] },
+  { q: 'Who plays Harry, the shorter burglar, in Home Alone', a: 'Joe Pesci', wrong: ['Danny DeVito', 'Daniel Stern', 'Bob Hoskins'] },
+  { q: "The 'major award' Ralphie's dad wins in A Christmas Story", a: 'A leg lamp', wrong: ['A trophy', 'A clock', 'A turkey'] },
+  { q: "What Flick's tongue gets stuck to in A Christmas Story", a: 'A flagpole', wrong: ['A mailbox', 'A lamppost', 'A fence'] },
+  { q: 'The animal that bursts out of the Christmas tree in Christmas Vacation', a: 'Squirrel', wrong: ['Raccoon', 'Cat', 'Possum'] },
+  { q: "John McClane's wife in Die Hard", a: 'Holly', wrong: ['Ellen', 'Grace', 'Karen'] },
+  { q: 'The city where Die Hard takes place', a: 'Los Angeles', wrong: ['Chicago', 'Denver', 'Houston'] },
+  { q: "The banker who wants to ruin George Bailey in It's a Wonderful Life", a: 'Mr. Potter', wrong: ['Mr. Gower', 'Mr. Martini', 'Mr. Welch'] },
+  { q: "Scrooge's clerk in A Christmas Carol", a: 'Bob Cratchit', wrong: ['Fezziwig', 'Fred', 'Topper'] },
+  { q: "Scrooge's kind old boss from his youth", a: 'Fezziwig', wrong: ['Cratchit', 'Topper', 'Dilber'] },
+  { q: "Jack Skellington's ghost dog", a: 'Zero', wrong: ['Bones', 'Spooky', 'Shadow'] },
+  { q: 'The Abominable Snow Monster in the Rudolph TV special', a: 'Bumble', wrong: ['Yukon', 'Grumble', 'Frost'] },
+  { q: 'The doe who likes Rudolph in the 1964 TV special', a: 'Clarice', wrong: ['Clara', 'Cupid', 'Daisy'] },
+  { q: 'The town where the Whos live', a: 'Whoville', wrong: ['Whoburg', 'Snowtown', 'Merryville'] },
+  { q: 'Who recites the Christmas story in A Charlie Brown Christmas', a: 'Linus', wrong: ['Lucy', 'Schroeder', 'Snoopy'] },
+  { q: 'Who first sang Santa Baby in 1953', a: 'Eartha Kitt', wrong: ['Peggy Lee', 'Doris Day', 'Ella Fitzgerald'] },
+  { q: 'The band behind Little Saint Nick', a: 'Beach Boys', wrong: ['Beatles', 'Monkees', 'Ronettes'] },
+  { q: 'Who sings Wonderful Christmastime', a: 'Paul McCartney', wrong: ['John Lennon', 'Elton John', 'Rod Stewart'] },
+  { q: 'Who sings Christmas (Baby Please Come Home)', a: 'Darlene Love', wrong: ['Ronnie Spector', 'Brenda Lee', 'Diana Ross'] }
 ];
 
 // Number trivia for the snow globe.

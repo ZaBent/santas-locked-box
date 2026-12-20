@@ -35,6 +35,9 @@ with sync_playwright() as pw:
     for i in range(0, len(lines) - 1, 2):
         ans[lines[i].replace('✓ ', '').split(': ', 1)[-1].strip()] = lines[i + 1].strip()
     pg.wait_for_timeout(500)
+    pg.screenshot(path=f'/tmp/touch-{FAM}-intro.png', full_page=True)
+    results['intro shown'] = pg.locator('#go').count() == 1
+    pg.wait_for_timeout(800); pg.locator('#go').tap(); pg.wait_for_timeout(500)
     V = '.pane:visible '
     def tab(name):
         pg.locator('.tab', has_text=name).first.tap(); pg.wait_for_timeout(300)

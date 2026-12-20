@@ -3,7 +3,7 @@ import { loadContent, teamPlan, FACES, LOCK_TITLES, manualPage } from './content
 import { sfx, haptic, motion } from './fx.js';
 import { LOCKS } from './locks/index.js';
 import { h, toast, esc } from './ui.js';
-import { defaultPhotoSvg, boxSvg } from './art.js';
+import { defaultPhotoSvg, boxSvg, box3dSvg } from './art.js';
 
 const qs = new URLSearchParams(location.search);
 const gameId = qs.get('game') || 'christmas';
@@ -87,6 +87,7 @@ function render() {
   if (!team) return setView('noteam:' + phase, () => app.append(h(`<div class="screen center" style="justify-content:center"><h1>You're in the lobby</h1><p class="muted">HQ will add you to a team next round.</p></div>`)));
   if (phase === 'teams') return setView('teams:' + team.tid + ':' + JSON.stringify(team.members), () => renderTeam(team));
   if (state.finished && state.finished[team.tid]) return setView('final:' + team.tid, () => renderFinale(team));
+  if (!introSeen()) return setView('intro:' + team.tid, () => renderIntro(team));
   renderGame(team);
 }
 
@@ -144,8 +145,11 @@ function renderTeam(team) {
       <h1 style="font-size:40px">Team ${esc(team.name)}</h1>
       <p>You hold <b style="color:var(--gold)">${mine}</b></p>
     </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:6px">${boxSvg(team.members[me.pid], { width: 190 })}
-      <p class="muted" style="font-size:14px;text-align:center">Your part of the box is in gold.</p></div>
+    <div style="display:flex;gap:6px;align-items:center;justify-content:center">
+      <div style="width:48%">${box3dSvg({ width: 170 })}</div>
+      <div style="width:48%;display:flex;flex-direction:column;align-items:center;gap:4px">${boxSvg(team.members[me.pid], { width: 150 })}<p class="muted" style="font-size:13px;text-align:center">Unfolded: your side is in gold.</p></div>
+    </div>
+    <p class="muted" style="font-size:14px;text-align:center">Your team shares one locked Christmas box. Each of you holds one side.</p>
     <div class="card" style="gap:0;padding:10px 20px">${rows}</div>
     <p class="center muted" style="text-align:center">Find your teammates and huddle up.</p>
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
@@ -160,6 +164,36 @@ function renderTeam(team) {
     const ok = await motion.request();
     btn.textContent = ok ? 'Box calibrated ✓' : 'Motion was blocked. Finger controls will still work.';
   });
+}
+
+// ---------- intro: shown once, right after HQ starts the game ----------
+const introKey = () => `slb-intro:${gameId}:${state.seed}:${me.pid}`;
+function introSeen() { try { return localStorage.getItem(introKey()) === '1'; } catch { return true; } }
+function renderIntro(team) {
+  const myFaces = team.members[me.pid];
+  const mine = myFaces.map((f) => FACES[f].name).join(' + ');
+  const n = Object.keys(team.members).length;
+  const el = h(`<div class="screen">
+    <div class="center" style="display:flex;flex-direction:column;gap:6px;text-align:center;margin-top:8px">
+      <div class="eyebrow">Team ${esc(team.name)}</div>
+      <h1>Open Santa's locked box</h1>
+      <p class="muted">${n > 1 ? `Your team of ${n} shares` : 'You have'} one locked Christmas box. Work together to open it before the other teams.</p>
+    </div>
+    ${box3dSvg({ width: 230 })}
+    <div class="card" style="gap:12px">
+      <p><b>1. You each hold one side.</b> You have <b style="color:var(--red-deep)">${mine}</b>. The box has a Front, Right, Back and Left, and the Lid on top.</p>
+      <p><b>2. Each side has a panel and a drawer.</b> Your panel is open now. Solve it, and a teammate's drawer slides open.</p>
+      <p><b>3. Talk to each other.</b> Your <b>Manual</b> tab has clues for your teammates' puzzles, and theirs has clues for yours. Read them out loud.</p>
+      <p><b>4. Open the Lid together.</b> When all 8 panels and drawers are open, the whole team solves the Lid.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px">${boxSvg(myFaces, { width: 150 })}
+      <p class="muted" style="font-size:14px">Your side${myFaces.length > 1 ? 's are' : ' is'} in gold.</p></div>
+    <button class="btn gold" id="go" style="width:100%">Let's open it</button>
+  </div>`);
+  app.append(el);
+  const go = el.querySelector('#go');
+  go.disabled = true; setTimeout(() => (go.disabled = false), 700);
+  go.onclick = () => { sfx.unlock && sfx.unlock(); sfx.chime(); haptic(20); try { localStorage.setItem(introKey(), '1'); } catch {} window.scrollTo(0, 0); render(); };
 }
 
 // ---------- the game ----------

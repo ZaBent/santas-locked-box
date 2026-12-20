@@ -48,3 +48,40 @@ export function boxSvg(hl = [], { labels = true, width = 220 } = {}) {
     ${faces.map(side).join('')}
   </svg>`;
 }
+
+// The whole puzzle box in 3D (isometric): the Lid on top with its dial, the Front and Right sides
+// facing you, each with a panel (left square) and a drawer (right square with a handle).
+export function box3dSvg({ width = 240 } = {}) {
+  const T0 = [120, 26], T1 = [212, 72], T2 = [120, 118], T3 = [28, 72], H = 92;
+  const P = (pts) => pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
+  // Points on the two side faces: u across (0..1), v down (0..1).
+  const L = (u, v) => [T3[0] + u * (T2[0] - T3[0]), T3[1] + u * (T2[1] - T3[1]) + v * H];
+  const R = (u, v) => [T2[0] + u * (T1[0] - T2[0]), T2[1] + u * (T1[1] - T2[1]) + v * H];
+  const quad = (F, u0, u1, v0, v1) => P([F(u0, v0), F(u1, v0), F(u1, v1), F(u0, v1)]);
+  const face = (F, name, shade) => `
+    <polygon points="${quad(F, 0, 1, 0, 1)}" fill="${shade}" stroke="#F2C14E" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon points="${quad(F, 0.1, 0.44, 0.3, 0.72)}" fill="rgba(0,0,0,.22)" stroke="#F2C14E" stroke-width="2"/>
+    <polygon points="${quad(F, 0.56, 0.9, 0.3, 0.72)}" fill="rgba(0,0,0,.22)" stroke="#F2C14E" stroke-width="2"/>
+    <polygon points="${quad(F, 0.66, 0.8, 0.49, 0.55)}" fill="#F2C14E"/>
+    <polyline points="${P([F(0, 0.1), F(1, 0.1)])}" stroke="rgba(242,193,78,.55)" stroke-width="1.5"/>
+    <text x="${F(0.5, 0.2)[0]}" y="${F(0.5, 0.2)[1] + 4}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="800" fill="#FFF8EE">${name}</text>
+    ${name === 'Front' ? `<text x="${F(0.27, 0.84)[0]}" y="${F(0.27, 0.84)[1] + 3}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="700" fill="#FFE7A3">panel</text><text x="${F(0.73, 0.84)[0]}" y="${F(0.73, 0.84)[1] + 3}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="700" fill="#FFE7A3">drawer</text>` : ''}`;
+  const c = [120, 72];
+  const ticks = Array.from({ length: 12 }, (_, k) => {
+    const a = (k / 12) * Math.PI * 2;
+    return `<line x1="${c[0] + Math.cos(a) * 24}" y1="${c[1] + Math.sin(a) * 12}" x2="${c[0] + Math.cos(a) * 29}" y2="${c[1] + Math.sin(a) * 14.5}" stroke="#7A5512" stroke-width="1.5"/>`;
+  }).join('');
+  return `<svg viewBox="10 0 220 230" width="${width}" style="max-width:100%;display:block;margin:0 auto;overflow:visible" role="img" aria-label="The Christmas puzzle box: a locked box with a dial on the Lid, and a panel and a drawer on every side">
+    <ellipse cx="120" cy="214" rx="92" ry="12" fill="rgba(0,0,0,.28)"/>
+    ${face(L, 'Front', '#A12B3B')}
+    ${face(R, 'Right', '#7E1F2C')}
+    <polygon points="${P([T0, T1, T2, T3])}" fill="#C23545" stroke="#F2C14E" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="${c[0]}" cy="${c[1] + 2}" rx="31" ry="15.5" fill="#7A5512"/>
+    <ellipse cx="${c[0]}" cy="${c[1]}" rx="31" ry="15.5" fill="#E2B656" stroke="#FFF1C9" stroke-width="1.5"/>
+    ${ticks}
+    <ellipse cx="${c[0]}" cy="${c[1]}" rx="11" ry="5.5" fill="#B98A2E" stroke="#7A5512"/>
+    <line x1="${c[0]}" y1="${c[1]}" x2="${c[0] + 8}" y2="${c[1] - 8}" stroke="#4A2A08" stroke-width="3" stroke-linecap="round"/>
+    <g transform="translate(176 46)"><path d="M0 4 C-18 -12 -22 8 -4 6Z M0 4 C18 -12 22 8 4 6Z" fill="#F2C14E" stroke="#C9962E" stroke-width="1.5"/><circle cx="0" cy="5" r="4" fill="#E2B656" stroke="#C9962E"/></g>
+    <text x="${c[0]}" y="${c[1] - 22}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="800" fill="#FFF8EE">Lid</text>
+  </svg>`;
+}
