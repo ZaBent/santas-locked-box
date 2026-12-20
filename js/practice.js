@@ -9,13 +9,13 @@ import { defaultPhotoSvg, boxSvg } from './art.js';
 const app = document.getElementById('app');
 let content, seed = 'practice-' + Math.random().toString(36).slice(2, 7), mounted = null, panel = null;
 
-const ORDER = ['star', 'knot', 'drawer', 'maze', 'globe', 'dial', 'wires', 'merge', 'photo'];
+const ORDER = ['star', 'knot', 'dial', 'globe', 'merge', 'maze', 'photo', 'wires'];
 const BLURB = {
-  star: 'Tap numbered studs in order', knot: 'Press and hold the right ornament', drawer: 'Tip the phone to open a hidden drawer',
-  maze: 'Tilt to roll a bell to an exit', globe: 'Shake, then pick a number', dial: 'Set a 4-digit brass dial',
-  wires: 'Cut the right strand of lights', merge: 'Christmas 2048 up to Santa', photo: 'Slide a picture back together'
+  star: 'Tap word studs in the right order', knot: 'Press and hold the right ornament', drawer: 'Tip the phone to open a hidden drawer',
+  maze: 'Tilt a bell through a maze to the right exit', globe: 'Shake, then pick the right word', dial: 'Dial in a Christmas movie year',
+  wires: 'Use everyone\'s clues to cut the right strand', merge: 'Christmas 2048 up to Santa', photo: 'Slide a Christmas picture back together'
 };
-const USES_MOTION = { drawer: 'tilt', maze: 'tilt', globe: 'shake' };
+const USES_MOTION = { maze: 'tilt', globe: 'shake' };
 
 function menu() {
   if (mounted) { mounted.destroy && mounted.destroy(); mounted = null; }
@@ -24,7 +24,7 @@ function menu() {
     <div style="display:flex;flex-direction:column;gap:6px"><div class="eyebrow">Practice</div><h1>Try each puzzle</h1>
       <p class="muted">Play any puzzle on its own. Nothing here touches the real games.</p></div>
     <div class="card" style="flex-direction:row;align-items:center;gap:14px"><div style="width:110px;flex-shrink:0">${boxSvg([], { width: 110 })}</div>
-      <p style="font-size:14px">In the real game each player holds one part of a puzzle box: the <b>Lid</b>, <b>Front</b>, <b>Drawer</b> or <b>Base</b>. The tag on each puzzle says whose part it's on.</p></div>
+      <p style="font-size:14px">In the real game each player holds one side of the box: <b>Front</b>, <b>Right</b>, <b>Back</b> or <b>Left</b>. Each side has a panel and a drawer, and solving your panel opens a teammate's drawer. When all 8 are open, the whole team opens the <b>Lid</b>.</p></div>
     <div class="panel" id="mot"></div>
     <div id="list" style="display:grid;gap:10px"></div>
   </div>`);
@@ -37,7 +37,7 @@ function menu() {
     const b = h(`<button class="card" style="flex-direction:row;align-items:center;justify-content:space-between;text-align:left;border:0;padding:16px 18px;cursor:pointer">
       <span style="display:flex;flex-direction:column;gap:2px"><b style="font-family:var(--display);font-size:20px">${LOCK_TITLES[type]}</b>
       <span class="muted" style="font-size:14px">${BLURB[type]}${USES_MOTION[type] ? ` · uses ${USES_MOTION[type]}` : ''}</span></span>
-      <span style="font-size:13px;font-weight:700;color:var(--red-deep)">${FACES[L.face].short}</span></button>`);
+      <span style="font-size:13px;font-weight:700;color:var(--red-deep);text-align:right">${FACES[L.face].short}<br><span style="font-weight:600;color:var(--muted-ink)">${L.stage}</span></span></button>`);
     b.onclick = () => play(L);
     list.append(b);
   });

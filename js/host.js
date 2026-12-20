@@ -38,6 +38,7 @@ export function drawTeams(pids) {
 function answerFor(L, p) {
   switch (L.type) {
     case 'star': return p.path.join(' → ');
+    case 'globe': return String(p.a);
     case 'wires': return `${p.strands[p.answer].color} strand (${['top', '2nd', 'middle', '4th', 'bottom'][p.answer]})`;
     case 'merge': return 'Make Santa';
     case 'timeline': return p.items.join(', ');
@@ -105,7 +106,7 @@ function render() {
       <h3>Team ${esc(t.name)}<span style="font-size:15px;color:var(--red-deep)">${fin ? `#${place} · ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}` : `${done}/${total}`}</span></h3>
       <div class="bar"><span style="width:${(done / total) * 100}%"></span></div>
       <div style="font-size:14px;display:grid;gap:4px">${Object.entries(t.members).map(([pid, faces]) => `<div style="display:flex;justify-content:space-between"><span>${esc(players[pid]?.name || '?')}</span><span style="color:var(--muted-ink)">${faces.map((f) => FACES[f].short).join(' + ')}</span></div>`).join('')}</div>
-      ${showAnswers ? `<div class="ans">${content.layout.map((L) => `<b style="color:${solved[L.id] ? '#1F6B44' : 'var(--ink)'}">${solved[L.id] ? '✓ ' : ''}${LOCK_TITLES[L.type]}</b><span>${esc(answerFor(L, plan[L.id]))}</span>`).join('')}</div>` : ''}
+      ${showAnswers ? `<div class="ans">${content.layout.map((L) => `<b style="color:${solved[L.id] ? '#1F6B44' : 'var(--ink)'}">${solved[L.id] ? '✓ ' : ''}${FACES[L.face].short}: ${LOCK_TITLES[L.type]}</b><span>${esc(answerFor(L, plan[L.id]))}</span>`).join('')}<b style="color:${fin ? '#1F6B44' : 'var(--ink)'}">${fin ? '✓ ' : ''}The Lid</b><span>${esc(plan.LID.a)} (${esc(plan.LID.q)})</span></div>` : ''}
     </div>`);
     tEl.append(card);
   });

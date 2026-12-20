@@ -1,10 +1,10 @@
-import { h } from '../ui.js';
+import { h, esc } from '../ui.js';
 import { sfx, haptic } from '../fx.js';
 
 // Swipe (or tap) a path across 9 numbered brass studs.
 export default {
   mount(el, { p, solve, fail }) {
-    el.append(h(`<p class="muted">Nine brass studs are set into the lid. Tap the right ones in order and a star traces between them. Your manual-holder knows the order.</p>`));
+    el.append(h(`<p class="muted">Nine brass studs, each engraved with a word. Tap the right ones in order and a star traces between them. Your manual-holder has the four questions.</p>`));
     const board = h(`<div style="position:relative;aspect-ratio:1;border-radius:22px;border:3px solid var(--gold);background:radial-gradient(circle at 30% 20%, #B3202E, #6E1019 75%);box-shadow:inset 0 2px 22px rgba(0,0,0,.5);touch-action:none">
       <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" aria-hidden="true"><polyline id="line" fill="none" stroke="#F2C14E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></svg>
       <div id="grid" style="position:absolute;inset:8%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center"></div>
@@ -13,8 +13,8 @@ export default {
     const controls = h(`<div style="display:flex;gap:10px"><button class="btn ghost small" style="flex:1" id="reset">Start over</button></div>`);
     el.append(controls);
     const grid = board.querySelector('#grid'), line = board.querySelector('#line');
-    const studs = p.studs.map((n) => {
-      const b = h(`<button aria-label="Stud ${n}" data-n="${n}" style="width:62px;height:62px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%, #FFE7A3, #C9962E 60%, #8A6418);box-shadow:0 4px 10px rgba(0,0,0,.45);font-family:var(--display);font-weight:700;font-size:22px;color:#4A2A08;transition:transform .12s, box-shadow .12s">${n}</button>`);
+    const studs = p.studs.map((word, n) => {
+      const b = h(`<button aria-label="Stud ${esc(word)}" data-n="${n}" style="width:92%;height:70%;border-radius:14px;border:0;padding:4px;background:radial-gradient(circle at 35% 30%, #FFE7A3, #C9962E 60%, #8A6418);box-shadow:0 4px 10px rgba(0,0,0,.45);font-weight:800;font-size:13px;line-height:1.15;color:#4A2A08;transition:transform .12s, box-shadow .12s">${esc(word)}</button>`);
       grid.append(b);
       return b;
     });
@@ -35,7 +35,7 @@ export default {
     const hit = (x, y) => { const t = document.elementFromPoint(x, y); return t && t.dataset && t.dataset.n ? +t.dataset.n : null; };
     const check = () => {
       if (seq.length < p.path.length) return;
-      if (seq.length === p.path.length && seq.every((n, i) => n === p.path[i])) solve();
+      if (seq.length === p.path.length && seq.every((n, i) => p.studs[n] === p.path[i])) solve();
       else { fail('The lid stays shut. Try another path.', 3); seq = []; setTimeout(redraw, 300); }
     };
     // Tap studs one at a time (a swipe would cross studs in between and add them by accident).
@@ -45,7 +45,7 @@ export default {
     window.addEventListener('resize', onResize);
     return {
       destroy() { window.removeEventListener('resize', onResize); },
-      testSolve() { seq = p.path.slice(); check(); }
+      testSolve() { seq = p.path.map((w) => p.studs.indexOf(w)); check(); }
     };
   }
 };

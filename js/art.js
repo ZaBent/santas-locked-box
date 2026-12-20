@@ -16,31 +16,35 @@ export const TIER_ART = [
 // Load the tile pictures early so the first merge doesn't flash.
 TIER_ART.forEach((t) => { const i = new Image(); i.src = t.img; });
 
-// The puzzle box, pulled apart so all four faces show. `hl` = faces to light up ('A'..'D').
-// A = Lid (top), B = Front, C = Drawer (side), D = Base (bottom).
-export function boxSvg(hl = [], { labels = true, width = 260 } = {}) {
+// The puzzle box unfolded flat: the Lid in the middle, Front below, Back above, Left and Right at the sides.
+// Each side shows its panel (square) and drawer (with a handle). `hl` lights up faces: 'A' Front,
+// 'B' Right, 'C' Back, 'D' Left, 'L' Lid.
+export function boxSvg(hl = [], { labels = true, width = 220 } = {}) {
   const on = (f) => hl.includes(f);
-  const hasHl = hl.length > 0;
-  // Highlighted faces are gold; others wood-red (darker when something else is highlighted).
-  const c = (f, gold, wood, dull) => (on(f) ? gold : hasHl ? dull : wood);
-  const ink = (f) => (on(f) ? '#2A1418' : hasHl ? 'rgba(255,248,238,.7)' : '#FFF8EE');
-  const edge = (f) => (on(f) ? '#FFF1C9' : hasHl ? 'rgba(242,193,78,.45)' : '#F2C14E');
-  const lbl = (x, y, f, t, rot = 0, size = 15) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="${size}" font-weight="800" fill="${ink(f)}"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''}>${t}</text>`;
-  return `<svg viewBox="0 0 260 290" width="${width}" style="max-width:100%;display:block;margin:0 auto" role="img" aria-label="The puzzle box: Lid on top, Front, Drawer on the side, Base underneath${hasHl ? '. Your part is highlighted in gold' : ''}">
-    <!-- Base (pulled down) -->
-    <polygon points="40,232 130,272 130,282 40,242" fill="${c('D', '#D9A33A', '#5E1420', '#3A1218')}"/>
-    <polygon points="130,272 220,232 220,242 130,282" fill="${c('D', '#C38F2C', '#4A0F19', '#2E0E13')}"/>
-    <polygon points="40,232 130,192 220,232 130,272" fill="${c('D', '#F2C14E', '#7A1C29', '#4A1620')}" stroke="${edge('D')}" stroke-width="2"/>
-    <!-- Front -->
-    <polygon points="40,86 130,126 130,190 40,150" fill="${c('B', '#F2C14E', '#A12B3B', '#5A1E28')}" stroke="${edge('B')}" stroke-width="2"/>
-    <!-- Drawer side -->
-    <polygon points="130,126 220,86 220,150 130,190" fill="${c('C', '#E0AE3F', '#8A2230', '#4E1922')}" stroke="${edge('C')}" stroke-width="2"/>
-    <polygon points="150,148 200,126 200,148 150,170" fill="none" stroke="${edge('C')}" stroke-width="2"/>
-    <rect x="169" y="144" width="12" height="5" rx="2" transform="rotate(-24 175 146)" fill="${edge('C')}"/>
-    <!-- Lid (lifted) -->
-    <polygon points="40,52 130,92 130,102 40,62" fill="${c('A', '#D9A33A', '#7A1C29', '#3A1218')}"/>
-    <polygon points="130,92 220,52 220,62 130,102" fill="${c('A', '#C38F2C', '#5E1420', '#2E0E13')}"/>
-    <polygon points="40,52 130,12 220,52 130,92" fill="${c('A', '#F2C14E', '#B3202E', '#5A1E28')}" stroke="${edge('A')}" stroke-width="2"/>
-    ${labels ? lbl(130, 58, 'A', 'Lid') + lbl(84, 128, 'B', 'Front', 24) + lbl(176, 122, 'C', 'Drawer', -24) + lbl(130, 238, 'D', 'Base') : ''}
+  const any = hl.length > 0;
+  const fill = (f) => (on(f) ? '#F2C14E' : any ? '#4E1922' : '#A12B3B');
+  const ink = (f) => (on(f) ? '#2A1418' : any ? 'rgba(255,248,238,.65)' : '#FFF8EE');
+  const edge = (f) => (on(f) ? '#FFF1C9' : any ? 'rgba(242,193,78,.4)' : '#F2C14E');
+  const S = 70, G = 6;               // face size, gap
+  const cx = S + G, cy = S + G;      // lid's top-left
+  const faces = [
+    { f: 'C', x: cx, y: cy - S - G, name: 'Back' },
+    { f: 'D', x: cx - S - G, y: cy, name: 'Left' },
+    { f: 'L', x: cx, y: cy, name: 'Lid' },
+    { f: 'B', x: cx + S + G, y: cy, name: 'Right' },
+    { f: 'A', x: cx, y: cy + S + G, name: 'Front' }
+  ];
+  const side = ({ f, x, y, name }) => {
+    const parts = f === 'L'
+      ? `<circle cx="${x + S / 2}" cy="${y + S / 2 + (labels ? 8 : 0)}" r="${labels ? 13 : 18}" fill="none" stroke="${edge(f)}" stroke-width="3"/><line x1="${x + S / 2}" y1="${y + S / 2 + (labels ? 8 : 0)}" x2="${x + S / 2}" y2="${y + S / 2 + (labels ? -3 : -12)}" stroke="${edge(f)}" stroke-width="3" stroke-linecap="round"/>`
+      : `<rect x="${x + 10}" y="${y + (labels ? 30 : 12)}" width="${S / 2 - 14}" height="${S / 2 - 14}" rx="3" fill="none" stroke="${edge(f)}" stroke-width="2.5"/>
+         <rect x="${x + S / 2 + 4}" y="${y + (labels ? 30 : 12)}" width="${S / 2 - 14}" height="${S / 2 - 14}" rx="3" fill="none" stroke="${edge(f)}" stroke-width="2.5"/>
+         <rect x="${x + S / 2 + 4 + (S / 2 - 14) / 2 - 5}" y="${y + (labels ? 30 : 12) + (S / 2 - 14) / 2 - 2}" width="10" height="4" rx="2" fill="${edge(f)}"/>`;
+    return `<rect x="${x}" y="${y}" width="${S}" height="${S}" rx="8" fill="${fill(f)}" stroke="${edge(f)}" stroke-width="2"/>${parts}
+      ${labels ? `<text x="${x + S / 2}" y="${y + 20}" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="14" font-weight="800" fill="${ink(f)}">${name}</text>` : ''}`;
+  };
+  const W = 3 * S + 2 * G;
+  return `<svg viewBox="-3 -3 ${W + 6} ${W + 6}" width="${width}" style="max-width:100%;display:block;margin:0 auto" role="img" aria-label="The puzzle box unfolded: Lid in the middle, Front, Back, Left and Right around it${any ? '. Highlighted in gold: ' + faces.filter((x) => on(x.f)).map((x) => x.name).join(' and ') : ''}">
+    ${faces.map(side).join('')}
   </svg>`;
 }

@@ -1,13 +1,13 @@
-import { h } from '../ui.js';
+import { h, esc } from '../ui.js';
 import { sfx, haptic, motion, motionButton } from '../fx.js';
 
 // Shake the snow globe; three numbers show through as the snow settles. Pick the right one.
 export default {
   mount(el, { p, solve, fail }) {
-    el.append(h(`<p class="muted">Shake your phone (or rub the globe back and forth with your finger) until the snow swirls. Three numbers will show as it settles. Your manual-holder knows which one.</p>`));
+    el.append(h(`<p class="muted">Shake your phone (or rub the globe back and forth with your finger) until the snow swirls. Three words show as it settles. Your manual-holder has the question; tap the answer.</p>`));
     const wrap = h(`<div style="display:flex;flex-direction:column;align-items:center;gap:0">
       <div id="globe" style="position:relative;width:min(300px,78vw);aspect-ratio:1;border-radius:50%;overflow:hidden;touch-action:none;background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), rgba(255,255,255,0) 30%), radial-gradient(circle at 50% 60%, #2C6B8A, #0B2A3D 75%);box-shadow:inset 0 -12px 30px rgba(0,0,0,.45), 0 0 0 5px rgba(255,248,238,.6)">
-        <div id="nums" style="position:absolute;inset:18% 12% 34%;display:flex;justify-content:space-around;align-items:center;opacity:0;transition:opacity 1.2s ease"></div>
+        <div id="nums" style="position:absolute;inset:12% 14% 34%;display:flex;flex-direction:column;justify-content:space-around;align-items:center;gap:6px;opacity:0;transition:opacity 1.2s ease"></div>
         <svg viewBox="0 0 100 100" style="position:absolute;left:0;bottom:0;width:100%;height:34%" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 Q25 35 50 55 T100 50 V100 H0Z" fill="#F4F7F9"/><polygon points="72,48 80,20 88,48" fill="#1F6B44"/><rect x="78.5" y="48" width="3" height="6" fill="#7A4A1E"/></svg>
         <canvas id="snow" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
       </div>
@@ -19,7 +19,7 @@ export default {
     const globe = wrap.querySelector('#globe'), nums = wrap.querySelector('#nums'), meter = wrap.querySelector('#meter');
     const cv = wrap.querySelector('#snow'), g = cv.getContext('2d');
     p.options.forEach((n) => {
-      const b = h(`<button style="width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,248,238,.8);background:rgba(255,248,238,.18);color:#FFF8EE;font-family:var(--display);font-weight:700;font-size:30px;pointer-events:none">${n}</button>`);
+      const b = h(`<button style="min-width:60%;max-width:100%;min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid rgba(255,248,238,.8);background:rgba(10,30,45,.55);color:#FFF8EE;font-weight:800;font-size:15px;pointer-events:none">${esc(String(n))}</button>`);
       b.onclick = () => pick(n, b);
       nums.append(b);
     });

@@ -74,3 +74,11 @@ input.field { height: 56px; border-radius: 14px; border: 2px solid var(--red); b
 .manual img { width: 100%; border-radius: 6px; }
 .offline-banner { display: none; }
 html[data-offline="1"] .offline-banner { display: block; background: var(--gold); color: var(--ink); text-align: center; font-weight: 700; padding: 8px; border-radius: 10px; }
+
+/* Phones turned sideways (often by tilting in the maze): ask to turn back upright. */
+.rotate-msg { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.phone #app { visibility: hidden; }
+  body.phone .rotate-msg { display: flex; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px; background: var(--green); color: var(--cream); }
+  body.phone .rotate-msg b { font-family: var(--display); font-size: 26px; }
+}

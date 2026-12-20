@@ -1,35 +1,35 @@
 // Game layout, built-in Christmas trivia, and per-team puzzle generation.
 import { rng } from './rng.js';
 
+// Each player holds one side of the box. The Lid is the finale the whole team opens together.
 export const FACES = {
-  A: { name: 'The Lid', short: 'Lid' },
-  B: { name: 'The Front', short: 'Front' },
-  C: { name: 'The Drawer', short: 'Drawer' },
-  D: { name: 'The Base', short: 'Base' }
+  A: { name: 'The Front', short: 'Front' },
+  B: { name: 'The Right', short: 'Right' },
+  C: { name: 'The Back', short: 'Back' },
+  D: { name: 'The Left', short: 'Left' }
 };
 
 export const TEAM_NAMES = ['Candy Cane', 'Gingerbread', 'Mistletoe', 'Snowflake', 'Jingle Bell', 'Nutcracker'];
 
 export const TAGS = ['TINSEL', 'HOLLY', 'COCOA', 'SLEIGH', 'GARLAND', 'MITTEN', 'CAROL', 'WREATH', 'FROST', 'CANDLE', 'RIBBON', 'NOEL'];
 
-// Default layout for the Dec 21 version. `after` = lock that must be solved first.
-// `piece` = which piece of the lockbox code this lock gives.
+// Each side has a panel (open from the start) and a drawer. Solving your panel slides open a
+// TEAMMATE's drawer: Front panel opens the Right drawer, Right → Back, Back → Left, Left → Front.
+// When all 8 are solved, the Lid dial (the family question) opens the box.
 export const DEFAULT_LAYOUT = [
-  { id: 'A1', face: 'A', type: 'star', helpers: ['C'], stage: 'Outer box' },
-  { id: 'B1', face: 'B', type: 'knot', helpers: ['A'], stage: 'Outer box' },
-  { id: 'C1', face: 'C', type: 'maze', helpers: ['D'], stage: 'Outer box' },
-  { id: 'D1', face: 'D', type: 'globe', helpers: ['B'], stage: 'Outer box' },
-  { id: 'B3', face: 'B', type: 'drawer', helpers: ['C'], stage: 'Inner box', after: 'B1' },
-  // The Lid's dial needs the brass key from The Front's secret drawer.
-  { id: 'A2', face: 'A', type: 'dial', helpers: ['B'], stage: 'Inner box', after: ['A1', 'B3'], piece: 0 },
-  { id: 'B2', face: 'B', type: 'wires', helpers: ['D'], stage: 'Inner box', after: 'B3', piece: 1 },
-  { id: 'C2', face: 'C', type: 'merge', helpers: [], stage: 'Inner box', after: 'C1', piece: 2 },
-  { id: 'D2', face: 'D', type: 'photo', helpers: ['A'], stage: 'Inner box', after: 'D1', piece: 3 }
+  { id: 'A1', face: 'A', type: 'star', helpers: ['D'], stage: 'Panel' },
+  { id: 'B1', face: 'B', type: 'knot', helpers: ['A'], stage: 'Panel' },
+  { id: 'C1', face: 'C', type: 'dial', helpers: ['B'], stage: 'Panel' },
+  { id: 'D1', face: 'D', type: 'globe', helpers: ['C'], stage: 'Panel' },
+  { id: 'B2', face: 'B', type: 'merge', helpers: [], stage: 'Drawer', after: 'A1' },
+  { id: 'C2', face: 'C', type: 'maze', helpers: ['D'], stage: 'Drawer', after: 'B1' },
+  { id: 'D2', face: 'D', type: 'photo', helpers: ['A'], stage: 'Drawer', after: 'C1' },
+  { id: 'A2', face: 'A', type: 'wires', helpers: ['B', 'C', 'D'], stage: 'Drawer', after: 'D1' }
 ];
 
 export const LOCK_TITLES = {
   star: 'Trace the star', knot: 'Ornament hunt', timeline: 'Family timeline', drawer: 'Secret drawer', maze: 'Marble maze', globe: 'Snow globe',
-  dial: 'Family dial', wires: 'Tangled lights', merge: 'Christmas 2048', photo: 'Family photo'
+  dial: 'Year dial', lid: 'The Lid', wires: 'Tangled lights', merge: 'Christmas 2048', photo: 'Picture puzzle'
 };
 
 // "The Twelve Days of Christmas" (traditional, 18th century).
@@ -44,11 +44,6 @@ const ORD = { 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7: '7th', 8: '8t
 
 // Four-option Christmas trivia for the marble maze exits.
 export const CHOICE_TRIVIA = [
-  ...[3, 5, 7, 8, 9].map((d) => {
-    const right = TWELVE_DAYS.find((x) => x.n === d).name;
-    const wrong = TWELVE_DAYS.filter((x) => x.n !== d && Math.abs(x.n - d) <= 4).slice(0, 3).map((x) => x.name);
-    return { q: `The gift on the ${ORD[d]} day of Christmas`, a: right, wrong };
-  }),
   { q: "The name of the Grinch's dog", a: 'Max', wrong: ['Buddy', 'Rex', 'Scout'] },
   { q: 'Where the McCallisters fly to in Home Alone', a: 'Paris', wrong: ['London', 'Rome', 'Madrid'] },
   { q: 'What Ralphie wants in A Christmas Story', a: 'BB gun', wrong: ['Sled', 'Bike', 'Train set'] },
@@ -84,7 +79,19 @@ export const CHOICE_TRIVIA = [
   { q: 'Who plays the Prime Minister in Love Actually', a: 'Hugh Grant', wrong: ['Colin Firth', 'Alan Rickman', 'Liam Neeson'] },
   { q: 'Who voices the conductor in The Polar Express', a: 'Tom Hanks', wrong: ['Tim Allen', 'Robin Williams', 'Jim Carrey'] },
   { q: 'The movie where Tim Allen turns into Santa', a: 'The Santa Clause', wrong: ['Jingle All the Way', 'Fred Claus', 'Jack Frost'] },
-  { q: 'The toy Arnold Schwarzenegger hunts for in Jingle All the Way', a: 'Turbo-Man', wrong: ['Buzz Lightyear', 'Power Ranger', 'Action Man'] }
+  { q: 'The toy Arnold Schwarzenegger hunts for in Jingle All the Way', a: 'Turbo-Man', wrong: ['Buzz Lightyear', 'Power Ranger', 'Action Man'] },
+  { q: "Rudolph's father in the 1964 TV special", a: 'Donner', wrong: ['Comet', 'Blitzen', 'Dasher'] },
+  { q: 'What the Grinch dresses his dog Max up as', a: 'Reindeer', wrong: ['Elf', 'Snowman', 'Angel'] },
+  { q: "Kevin's brother with the pet tarantula in Home Alone", a: 'Buzz', wrong: ['Jeff', 'Fuller', 'Rod'] },
+  { q: "Ralphie's little brother in A Christmas Story", a: 'Randy', wrong: ['Flick', 'Schwartz', 'Farkus'] },
+  { q: "George Bailey's youngest daughter in It's a Wonderful Life", a: 'Zuzu', wrong: ['Janie', 'Mary', 'Violet'] },
+  { q: 'The little Who who catches the Grinch taking the tree', a: 'Cindy Lou', wrong: ['Martha May', 'Betty Lou', 'Mary Lou'] },
+  { q: "Clark Griswold's cousin who shows up in an RV", a: 'Eddie', wrong: ['Frank', 'Art', 'Lewis'] },
+  { q: 'The villain in Die Hard', a: 'Hans Gruber', wrong: ['Karl', 'Ellis', 'Al Powell'] },
+  { q: "Scott Calvin's son in The Santa Clause", a: 'Charlie', wrong: ['Bernard', 'Neal', 'Tommy'] },
+  { q: 'The head elf in The Santa Clause', a: 'Bernard', wrong: ['Judy', 'Curtis', 'Neal'] },
+  { q: 'What brings Frosty the Snowman to life', a: 'A magic hat', wrong: ['A scarf', 'A broom', 'A pipe'] },
+  { q: 'The narrator of the 1966 How the Grinch Stole Christmas!', a: 'Boris Karloff', wrong: ['Vincent Price', 'Bela Lugosi', 'Burl Ives'] }
 ];
 
 // Number trivia for the snow globe.
@@ -95,23 +102,35 @@ export const NUMBER_TRIVIA = [
   { q: 'The street number in Miracle on 34th Street', a: 34 },
   { q: 'How old Kevin is in Home Alone', a: 8 },
   { q: "How many reindeer pull Santa's sleigh in the Rudolph TV special, counting Rudolph", a: 9 },
-  ...TWELVE_DAYS.filter((x) => [6, 7, 9, 10, 11, 12].includes(x.n)).map((x) => ({ q: `How many ${x.name.toLowerCase()} are in The Twelve Days of Christmas`, a: x.n }))
+  { q: 'How many years Jacob Marley has been dead when A Christmas Carol begins', a: 7 },
+  { q: 'How many points a snowflake has', a: 6 },
+  { q: 'How many gifts the Wise Men brought', a: 3 },
+  { q: 'The date of Christmas in December', a: 25 },
+  { q: 'How many Home Alone movies Macaulay Culkin starred in', a: 2 }
 ];
 
 // Seven steps up to Santa (the 128 tile in regular 2048).
+// Four-digit Christmas years for the year dial (release years).
+export const YEAR_TRIVIA = [
+  { q: 'The year Home Alone came out', a: '1990' },
+  { q: 'The year Elf came out', a: '2003' },
+  { q: 'The year A Christmas Story came out', a: '1983' },
+  { q: "The year It's a Wonderful Life came out", a: '1946' },
+  { q: 'The year Die Hard came out', a: '1988' },
+  { q: "The year National Lampoon's Christmas Vacation came out", a: '1989' },
+  { q: 'The year The Santa Clause came out', a: '1994' },
+  { q: 'The year The Polar Express came out', a: '2004' },
+  { q: 'The year Love Actually came out', a: '2003' },
+  { q: 'The year The Nightmare Before Christmas came out', a: '1993' }
+];
+
 export const MERGE_TIERS = ['Tree', 'Gift', 'Snowman', 'Reindeer', 'Sleigh', 'Mrs. Claus', 'Santa'];
 
 export async function loadContent(family) {
   const res = await fetch(`content/${family}.json`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Could not load content/' + family + '.json');
   const c = await res.json();
-  if (!c.layout) {
-    // Add the family timeline to The Lid when the content has an ordering question.
-    const hasOrder = ((c.pools && c.pools.orders) || []).some((o) => o && Array.isArray(o.items) && o.items.length >= 3);
-    c.layout = hasOrder
-      ? DEFAULT_LAYOUT.map((L) => (L.id === 'A2' ? { ...L, piece: undefined } : L)).concat([{ id: 'A3', face: 'A', type: 'timeline', helpers: [], stage: 'Inner box', after: 'A2', piece: 0 }])
-      : DEFAULT_LAYOUT;
-  }
+  c.layout = c.layout || DEFAULT_LAYOUT;
   return c;
 }
 
@@ -130,38 +149,55 @@ export function codePieces(code, n) {
   return out;
 }
 
-// Tangled lights: 5 strands, top to bottom. The helper's manual has these rules; the first one that fits wins.
-export const WIRE_RULES = [
-  'If exactly two strands have a dark bulb, cut the lower of those two.',
-  'Otherwise, if the top strand is red and the bottom strand is not gold, cut the second strand from the top.',
-  'Otherwise, if the total number of bulbs (dark ones included) is odd, cut the strand with the most bulbs. If two tie, cut the higher one.',
-  'Otherwise, if no strand has a dark bulb and the blue strand is above the green strand, cut the white strand.',
-  'Otherwise, cut the middle strand.'
-];
-function wireAnswer(strands, skipRule1) {
-  const darks = strands.map((s, i) => (s.dark ? i : -1)).filter((i) => i >= 0);
-  const total = strands.reduce((t, s) => t + s.bulbs, 0);
-  const idx = (c) => strands.findIndex((s) => s.color === c);
-  if (darks.length === 2 && !skipRule1) return { answer: darks[1], rule: 1 };
-  if (strands[0].color === 'Red' && strands[4].color !== 'Gold') return { answer: 1, rule: 2 };
-  if (total % 2 === 1) { const most = Math.max(...strands.map((s) => s.bulbs)); return { answer: strands.findIndex((s) => s.bulbs === most), rule: 3 }; }
-  if (!darks.length && idx('Blue') < idx('Green')) return { answer: idx('White'), rule: 4 };
-  return { answer: 2, rule: 5 };
+// Tangled lights: 5 strands, top to bottom. The cutter sees the lights; teammates hold clues about
+// the one strand to cut. EVERY clue is true of that strand, and only that strand fits them all.
+const POS = ['top', 'second', 'middle', 'fourth', 'bottom'];
+function wireClues(strands, r) {
+  const n = strands.length;
+  const cands = [];
+  const add = (text, test) => cands.push({ text, test });
+  ['Red', 'Gold', 'Blue', 'Green', 'White'].forEach((c) => add(`It is not the ${c.toLowerCase()} strand.`, (i) => strands[i].color !== c));
+  ['Red', 'Gold', 'Blue', 'Green', 'White'].forEach((c) => {
+    add(`It is somewhere below the ${c.toLowerCase()} strand.`, (i) => strands.findIndex((s) => s.color === c) < i);
+    add(`It is somewhere above the ${c.toLowerCase()} strand.`, (i) => strands.findIndex((s) => s.color === c) > i);
+  });
+  add('It is not the top strand or the bottom strand.', (i) => i > 0 && i < n - 1);
+  add('It is in the top half: one of the top two strands.', (i) => i < 2);
+  add('It is in the bottom half: one of the bottom two strands.', (i) => i > 2);
+  add('It has a dark bulb.', (i) => strands[i].dark);
+  add('All of its bulbs are lit.', (i) => !strands[i].dark);
+  add('It has an even number of bulbs (count the dark one too).', (i) => strands[i].bulbs % 2 === 0);
+  add('It has an odd number of bulbs (count the dark one too).', (i) => strands[i].bulbs % 2 === 1);
+  add('It has more bulbs than the strand directly above it.', (i) => i > 0 && strands[i].bulbs > strands[i - 1].bulbs);
+  add('It has fewer bulbs than the strand directly below it.', (i) => i < n - 1 && strands[i].bulbs < strands[i + 1].bulbs);
+  add('It has at least 4 bulbs.', (i) => strands[i].bulbs >= 4);
+  add('It has 3 bulbs or fewer.', (i) => strands[i].bulbs <= 3);
+  add('The strand right next to it, above or below, has a dark bulb.', (i) => (i > 0 && strands[i - 1].dark) || (i < n - 1 && strands[i + 1].dark));
+  add('No strand touching it, above or below, has a dark bulb.', (i) => !((i > 0 && strands[i - 1].dark) || (i < n - 1 && strands[i + 1].dark)));
+  return cands;
 }
-function makeWires(r, skipRule1) {
-  // Pick which rule should decide this team's puzzle, then deal strands until that rule is the first to fit.
-  // That way the earlier rules have to be checked and ruled out, which is the tricky part.
-  const want = r.pick(skipRule1 ? [2, 3, 3, 4, 5] : [1, 2, 3, 3, 4, 4, 5]);
-  let last = null;
-  for (let tries = 0; tries < 400; tries++) {
+function makeWires(r) {
+  for (let tries = 0; tries < 200; tries++) {
     const colors = r.shuffle(['Red', 'Gold', 'Blue', 'Green', 'White']);
     const strands = colors.map((color) => ({ color, bulbs: 2 + r.int(4), dark: false }));
-    const darkCount = r.pick([0, 0, 1, 1, 2, 3]);
-    r.shuffle([0, 1, 2, 3, 4]).slice(0, darkCount).forEach((i) => (strands[i].dark = true));
-    last = { strands, ...wireAnswer(strands, skipRule1) };
-    if (last.rule === want) return last;
+    r.shuffle([0, 1, 2, 3, 4]).slice(0, r.pick([1, 2, 2, 3])).forEach((i) => (strands[i].dark = true));
+    const answer = r.int(5);
+    const cands = wireClues(strands, r).filter((c) => c.test(answer));
+    // Only clues that alone leave at least 2 strands possible, so no single helper can solve it.
+    const weak = r.shuffle(cands.filter((c) => [0, 1, 2, 3, 4].filter((i) => c.test(i)).length >= 2));
+    let left = [0, 1, 2, 3, 4];
+    const chosen = [];
+    for (const c of weak) {
+      const next = left.filter((i) => c.test(i));
+      if (next.length < left.length) { chosen.push(c); left = next; }
+      if (left.length === 1) break;
+    }
+    if (left.length !== 1 || chosen.length < 3 || chosen.length > 5) continue;
+    return { strands, answer, clues: r.shuffle(chosen).map((c) => c.text) };
   }
-  return last;
+  // Fallback (practically never): simple unique description.
+  const strands = ['Red', 'Gold', 'Blue', 'Green', 'White'].map((color, i) => ({ color, bulbs: 2 + i % 3, dark: i === 1 }));
+  return { strands, answer: 2, clues: ['It is not the top strand or the bottom strand.', 'All of its bulbs are lit.', 'It is somewhere above the green strand.'] };
 }
 
 export function teamPlan(content, gameSeed, teamId, teamIndex) {
@@ -191,10 +227,14 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
     if (L.piece !== undefined) p.piece = pieces[L.piece];
     const lr = rng(seed + ':' + L.id);
     if (L.type === 'star') {
-      const items = lr.shuffle(TWELVE_DAYS.filter((x) => x.n <= 9)).slice(0, 4);
-      p.path = items.map((x) => x.n);
-      p.pathNames = items.map((x) => x.name);
-      p.studs = lr.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      // Four trivia questions with short answers; their answers are tapped in order among 9 word studs.
+      const short = CHOICE_TRIVIA.filter((t) => t.a.length <= 12);
+      const qs = [];
+      while (qs.length < 4) { const t = pickFresh(short.filter((x) => !qs.some((y) => y.a === x.a)), 'star' + qs.length); qs.push(t); }
+      p.path = qs.map((t) => t.a);
+      p.pathQs = qs.map((t) => t.q);
+      const decoys = lr.shuffle([...new Set(qs.flatMap((t) => t.wrong).filter((w) => w.length <= 12 && !p.path.includes(w)))]).slice(0, 5);
+      p.studs = lr.shuffle([...p.path, ...decoys]);
     } else if (L.type === 'knot') {
       const q = pools.smallNumbers[teamIndex] || pickFresh(NUMBER_TRIVIA, 'orn');
       const a = Number(q.a);
@@ -202,17 +242,16 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
       const nums = Array.from({ length: 12 }, (_, k) => lo + k);
       p.q = q.q; p.a = a; p.knots = lr.shuffle(nums);
     } else if (L.type === 'maze') {
-      const t = pools.choices[teamIndex] || rotPick(CHOICE_TRIVIA, teamIndex, seed + 'maze');
+      const t = pools.choices[teamIndex] || pickFresh(CHOICE_TRIVIA, 'maze');
       p.q = t.q; p.a = t.a; p.exits = lr.shuffle([t.a, ...t.wrong.slice(0, 3)]); p.mazeSeed = seed + ':maze';
     } else if (L.type === 'globe') {
-      const t = pickFresh(NUMBER_TRIVIA, 'globe');
-      const others = lr.shuffle([t.a - 2, t.a - 1, t.a + 1, t.a + 2, t.a + 3].filter((x) => x > 0)).slice(0, 2);
-      p.q = t.q; p.a = t.a; p.options = lr.shuffle([t.a, ...others]);
+      const t = pickFresh(CHOICE_TRIVIA.filter((x) => x.a.length <= 14), 'globe');
+      p.q = t.q; p.a = t.a; p.options = lr.shuffle([t.a, ...lr.shuffle(t.wrong).slice(0, 2)]);
     } else if (L.type === 'dial') {
-      const q = rotPick(pools.years, teamIndex, seed) || { q: 'The year this family game was first played', a: '2026' };
+      const q = pickFresh(YEAR_TRIVIA, 'year');
       p.q = q.q; p.a = String(q.a).replace(/\D/g, '');
     } else if (L.type === 'wires') {
-      Object.assign(p, makeWires(lr, !!(content.wireException && content.wireException.applies)));
+      Object.assign(p, makeWires(lr));
     } else if (L.type === 'merge') {
       p.target = content.mergeTarget || MERGE_TIERS.length;
     } else if (L.type === 'drawer') {
@@ -239,18 +278,21 @@ export function teamPlan(content, gameSeed, teamId, teamIndex) {
     }
     plan[L.id] = p;
   });
+  // The Lid: the family question, shown to everyone at the end.
+  const fam = pools.years[0] || { q: 'The year this game was made', a: '2026' };
+  plan.LID = { q: fam.q, a: String(fam.a).replace(/\D/g, ''), showQ: true };
   return plan;
 }
 
 // Text for the helper's manual page.
-export function manualPage(L, p, content) {
+export function manualPage(L, p, content, viewerFaces) {
   const exception = content.wireException;
   switch (L.type) {
     case 'star': return { title: 'Trace the star', lines: [
-      'The Lid has 9 brass studs, each with a number. Tell them to tap these in order:',
-      ...p.pathNames.map((n, i) => `${i + 1}. The number of ${n.toLowerCase()} in The Twelve Days of Christmas`) ] };
+      `${FACES[L.face].name} has 9 brass studs, each engraved with a name or word. Work out these four answers and have them tap the studs in this order:`,
+      ...p.pathQs.map((q, i) => `${i + 1}. ${q}`) ] };
     case 'knot': return { title: 'Ornament hunt', lines: [
-      'The Front has a tree with 12 numbered ornaments. The right one opens the panel when held for 2 seconds.',
+      `${FACES[L.face].name} has a tree with 12 numbered ornaments. The right one opens the panel when held for 2 seconds.`,
       `Hold the ornament numbered with: ${p.q}.` ] };
     case 'drawer': {
       const how = { left: ['to the left', 'swipe left'], right: ['to the right', 'swipe right'], away: ['forward, top away from them', 'swipe up'], toward: ['back, top toward them', 'swipe down'] }[p.dir];
@@ -260,20 +302,25 @@ export function manualPage(L, p, content) {
         'Tipping the wrong way just rattles the drawer.' ] };
     }
     case 'maze': return { title: 'Marble maze', lines: [
-      'The Drawer has a maze with a colored exit in each corner. Their screen lists the answer that goes with each color.',
+      `${FACES[L.face].name} has a maze with a colored exit in each corner. Their screen lists the answer that goes with each color.`,
       `The right exit: ${p.q}.` ] };
     case 'globe': return { title: 'Snow globe', lines: [
-      'The Base has a snow globe. After a good shake, three numbers show through the snow.',
+      `${FACES[L.face].name} has a snow globe. After a good shake, three words show through the snow.`,
       `The right number: ${p.q}.` ] };
-    case 'dial': return { title: 'Family dial', lines: [
-      'The Lid has a brass combination dial. Nothing on their screen says what to dial.',
+    case 'dial': return { title: 'Year dial', lines: [
+      `${FACES[L.face].name} has a brass dial that takes a four-digit year. Nothing on their screen says which year.`,
       `Engraved inside this page: "${p.q}."` ] };
-    case 'wires': return { title: 'Tangled lights', lines: [
-      'Have The Front describe their light strands, top to bottom. Do not show them this page. Use the first rule that fits:',
-      ...WIRE_RULES.map((t, i) => `${i + 1}. ${t}`),
-      ...(exception ? [`Family note: ${exception.text}`] : []) ] };
-    case 'photo': return { title: 'Family photo', lines: [
-      'The Base is unscrambling an old family photo. This is what it looks like when it is done.' ], image: p.src };
+    case 'wires': {
+      // Clues are dealt round-robin to the helper sides, so several teammates each hold a few.
+      const mine = p.clues.map((t, i) => ({ t, n: i + 1, face: L.helpers[i % L.helpers.length] }))
+        .filter((c) => !viewerFaces || viewerFaces.includes(c.face));
+      return { title: 'Tangled lights', lines: [
+        `${FACES[L.face].name} has five light strands and must cut one. You hold ${mine.length === p.clues.length ? 'every' : mine.length} clue${mine.length === 1 ? '' : 's'} out of ${p.clues.length}; teammates hold the rest. Every clue is true of the strand to cut.`,
+        ...mine.map((c) => `Clue ${c.n}: ${c.t}`),
+        'Have them describe their strands top to bottom, then put all the clues together. Only one strand fits them all.' ] };
+    }
+    case 'photo': return { title: 'Picture puzzle', lines: [
+      `${FACES[L.face].name} is sliding a scrambled Christmas picture back together. This is what it looks like when it's done.` ], image: p.src };
     default: return null;
   }
 }

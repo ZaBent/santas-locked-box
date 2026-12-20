@@ -183,11 +183,10 @@ function renderGame(team) {
   const p = plan(team);
   const myFaces = team.members[me.pid];
   const layout = content.layout;
-  const pieceLocks = layout.filter((L) => L.piece !== undefined);
-  const allPieces = pieceLocks.every((L) => lockState(team, L) === 'solved');
+  const allPieces = layout.every((L) => lockState(team, L) === 'solved');
   const helpLocks = layout.filter((L) => L.helpers.some((f) => myFaces.includes(f)));
   const tabs = [...myFaces.map((f) => 'face:' + f), ...(helpLocks.length ? ['manual'] : [])];
-  if (allPieces) return setView('core:' + team.tid, () => renderCore(team));
+  if (allPieces) return setView('lid:' + team.tid, () => renderLid(team));
   if (!tab || !tabs.includes(tab)) tab = tabs[0];
   const helpActive = helpLocks.some((L) => !myFaces.includes(L.face) && lockState(team, L) === 'active');
 
@@ -250,7 +249,11 @@ function renderFace(body, team, p, face, L) {
   body.append(head);
   if (st === 'solved') {
     const el = h(`<div class="solved">
-      <div style="font-size:15px;color:var(--gold);font-weight:700">Click. Something opened inside the box.</div>
+      <div style="font-size:15px;color:var(--gold);font-weight:700">${(() => {
+        const opens = content.layout.filter((x) => [].concat(x.after || []).includes(L.id));
+        if (!opens.length) return 'Click. Something opened inside the box.';
+        return opens.map((x) => `Click! ${FACES[x.face].name}'s drawer just slid open. Tell ${esc(memberName(team, x.face))}!`).join(' ');
+      })()}</div>
       ${lp.piece ? `<div class="card center" style="align-items:center"><div class="muted" style="font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Piece of the lockbox code</div><div style="font-family:var(--display);font-size:56px;font-weight:700;line-height:1">${esc(lp.piece)}</div></div>` : ''}
       <div class="tag"><small>Gift tag</small><b>${lp.tag}</b><span style="font-size:13px;color:var(--muted-ink)">Backup code if a teammate's phone gets stuck.</span></div>
       <button class="btn gold" id="next" style="width:100%">Continue</button>
@@ -267,9 +270,9 @@ function renderFace(body, team, p, face, L) {
     const prevId = [].concat(L.after).find((a) => !solvedNow[a]);
     const prev = content.layout.find((x) => x.id === prevId);
     const el = h(`<div class="panel center" style="align-items:center;text-align:center">
-      <h2>Still locked</h2><p class="muted">${prev.type === 'drawer'
+      <h2>Drawer still shut</h2><p class="muted">${prev.type === 'drawer'
         ? `This lock needs the brass key from ${FACES[prev.face].name}'s secret drawer. Ask ${esc(memberName(team, prev.face))} to find it.`
-        : `Opens when ${FACES[prev.face].name} solves ${LOCK_TITLES[prev.type]} (${esc(memberName(team, prev.face))}).`}</p>
+        : `This drawer slides open when ${FACES[prev.face].name} solves ${LOCK_TITLES[prev.type]} (${esc(memberName(team, prev.face))}). Help them with your Manual tab while you wait.`}</p>
       <form id="tagf" style="display:flex;gap:8px;width:100%"><input class="field" style="border-color:var(--gold);font-size:16px" placeholder="Have their gift tag?" id="tagin"><button class="btn gold small" style="height:56px">Open</button></form></div>`);
     body.append(el);
     el.querySelector('#tagf').onsubmit = (e) => {
@@ -314,7 +317,7 @@ function renderManual(body, team, p, helpLocks, myFaces) {
   body.append(h(`<div style="display:flex;flex-direction:column;gap:4px"><div class="eyebrow">Santa's Manual</div><p class="muted" style="font-size:14px">Your teammates need these pages. Don't show the screen — read it out.</p></div>`));
   helpLocks.forEach((L) => {
     const st = lockState(team, L);
-    const pg = manualPage(L, p[L.id], content);
+    const pg = manualPage(L, p[L.id], content, myFaces);
     if (!pg) return;
     const who = memberName(team, L.face);
     const status = st === 'solved' ? '✓ Solved' : st === 'active' ? 'They need this now' : 'Not open yet';
@@ -328,46 +331,31 @@ function renderManual(body, team, p, helpLocks, myFaces) {
   });
 }
 
-// ---------- core ----------
-function renderCore(team) {
-  const memberIds = Object.keys(team.members);
-  const el = h(`<div class="screen center" style="align-items:center">
-    <div class="eyebrow">Team ${esc(team.name)} · The core</div>
-    <h1>All hands on the box</h1>
-    <p class="muted">Everyone press and hold your key at the same time.</p>
-    <button class="stage" id="key" aria-label="Press and hold your key" style="width:230px;height:230px;border-radius:50%;border:6px solid var(--gold);background:radial-gradient(circle at 40% 35%, #E03A44, #7A1621 70%);box-shadow:0 0 0 10px rgba(242,193,78,.15),0 20px 40px rgba(0,0,0,.45);display:grid;place-items:center;position:relative">
-      <svg width="72" height="112" viewBox="0 0 70 110" aria-hidden="true"><circle cx="35" cy="34" r="24" fill="#F2C14E"/><circle cx="35" cy="34" r="10" fill="#7A1621"/><rect x="29" y="56" width="12" height="46" rx="3" fill="#F2C14E"/><rect x="41" y="80" width="12" height="7" fill="#F2C14E"/><rect x="41" y="92" width="8" height="7" fill="#F2C14E"/></svg>
-      <svg viewBox="0 0 240 240" style="position:absolute;inset:-11px;width:252px;height:252px;transform:rotate(-90deg)" aria-hidden="true"><circle id="ring" cx="120" cy="120" r="114" fill="none" stroke="#FFF8EE" stroke-width="6" stroke-dasharray="716" stroke-dashoffset="716" stroke-linecap="round"/></svg>
-    </button>
-    <div id="who" class="chips"></div>
+// ---------- the lid ----------
+function renderLid(team) {
+  const p = plan(team);
+  const el = h(`<div class="screen">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+      <div class="eyebrow">Team ${esc(team.name)} · all 8 drawers open</div>
+      <h1>The Lid</h1>
+      <div style="width:150px">${boxSvg(['L'], { width: 150 })}</div>
+      <p class="muted">One dial left, and it's a family question. Work it out together; anyone can turn the dial.</p>
+    </div>
+    <div class="stage"></div>
   </div>`);
   app.append(el);
-  const key = el.querySelector('#key'), ring = el.querySelector('#ring'), who = el.querySelector('#who');
-  const path = `holds/${team.tid}/${me.pid}`;
-  let holding = false;
-  const down = (e) => { e.preventDefault(); if (holding) return; holding = true; try { key.setPointerCapture(e.pointerId); } catch {} sfx.click(); haptic(20); store.setEphemeral(path, true); };
-  const up = () => { if (!holding) return; holding = false; store.setEphemeral(path, null); };
-  key.addEventListener('pointerdown', down);
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => key.addEventListener(ev, up));
-  key.addEventListener('contextmenu', (e) => e.preventDefault());
-  let start = 0, raf = 0;
-  const update = (s) => {
-    const holds = (s.holds && s.holds[team.tid]) || {};
-    who.innerHTML = memberIds.map((pid) => `<span class="chip" style="${holds[pid] ? 'background:var(--gold);color:var(--ink);font-weight:700' : ''}">${esc(s.players?.[pid]?.name || '?')}</span>`).join('');
-    const all = memberIds.every((pid) => holds[pid]);
-    if (all && !start) {
-      start = performance.now();
-      const loop = () => {
-        const t = Math.min(1, (performance.now() - start) / 2000);
-        ring.setAttribute('stroke-dashoffset', String(716 * (1 - t)));
-        if (t >= 1) { if (!(s.finished && s.finished[team.tid])) store.update({ [`finished/${team.tid}`]: Date.now() }); return; }
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
-    } else if (!all && start) { start = 0; cancelAnimationFrame(raf); ring.setAttribute('stroke-dashoffset', '716'); }
-  };
-  const unsub = store.subscribe(update);
-  mounted = { destroy() { unsub(); cancelAnimationFrame(raf); up(); } };
+  const stage = el.querySelector('.stage');
+  let frozen = false;
+  mounted = LOCKS.dial.mount(stage, {
+    p: p.LID, L: { id: 'LID', face: 'L', type: 'dial' }, content, saved: () => null, save: () => {},
+    solve: () => { sfx.chime(); haptic([30, 40, 90]); if (!(state.finished && state.finished[team.tid])) store.update({ [`finished/${team.tid}`]: Date.now() }); },
+    fail: (msg, secs = 4) => {
+      if (frozen) return; frozen = true; sfx.buzz(); haptic([60, 40, 60]);
+      const ov = h(`<div class="freeze"><div>${esc(msg)}<div style="font-size:15px;font-weight:500;margin-top:8px" class="cd">${secs}</div></div></div>`);
+      stage.append(ov); let n = secs;
+      const t = setInterval(() => { n--; ov.querySelector('.cd').textContent = n; if (n <= 0) { clearInterval(t); ov.remove(); frozen = false; } }, 1000);
+    }
+  });
 }
 
 function renderFinale(team) {

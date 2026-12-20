@@ -8,7 +8,7 @@ export default {
   mount(el, { p, solve, fail, saved, save }) {
     const fallback = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(defaultPhotoSvg().replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
     let src = p.src || fallback;
-    el.append(h(`<p class="muted">An old family photo got scrambled. Tap a square next to the empty space to slide it. Your manual-holder can see the finished picture.</p>`));
+    el.append(h(`<p class="muted">A Christmas picture got scrambled. Tap a square next to the empty space to slide it in. Your manual-holder can see the finished picture.</p>`));
     const board = h(`<div style="position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;border:3px solid var(--gold);background:#07251A;touch-action:none"></div>`);
     el.append(board);
     const moves = h(`<p class="muted" style="text-align:center;font-size:14px">Moves: <b id="mv" style="color:var(--cream)">0</b></p>`);

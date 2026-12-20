@@ -7,7 +7,7 @@ const CURVES = ['M0 22 C40 6 70 38 115 22 S190 6 230 22', 'M0 22 C50 38 80 6 120
 
 export default {
   mount(el, { p, solve, fail }) {
-    el.append(h(`<p class="muted">One strand powers the latch. Describe your strands to whoever has your manual page, then cut the one they say.</p>`));
+    el.append(h(`<p class="muted">One strand powers the latch. Your teammates each hold clues about it, and every clue is true of the right strand. Describe your strands top to bottom, then cut the one that fits them all.</p>`));
     const panel = h(`<div style="background:#07251A;border:2px solid var(--red);border-radius:18px;padding:8px 12px;display:flex;flex-direction:column"></div>`);
     el.append(panel);
     const rows = p.strands.map((s, i) => {

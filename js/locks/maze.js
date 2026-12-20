@@ -45,12 +45,12 @@ function buildMaze(seed) {
 
 export default {
   mount(el, { p, solve, fail }) {
-    el.append(h(`<p class="muted">Tilt your phone (or drag your finger) to roll the bell through the maze to the right corner. Ask whoever has your manual page which exit.</p>`));
+    el.append(h(`<p class="muted">Tilt your phone (or drag your finger) to roll the gold bell through the maze to the right corner. Ask whoever has your manual page which exit.</p>`));
     const walls = buildMaze(p.mazeSeed || p.q || 'maze');
     const arena = h(`<div style="position:relative;aspect-ratio:1;border-radius:16px;border:3px solid var(--gold);background:radial-gradient(circle at 50% 45%, #1F5A3F, #0A2E21 85%);overflow:hidden;touch-action:none;box-shadow:inset 0 2px 22px rgba(0,0,0,.5)">
       ${walls.map(([x, y, w, hh]) => `<div style="position:absolute;left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${hh * 100}%;background:linear-gradient(#FFE7A3,#C9962E);border-radius:3px;box-shadow:0 2px 3px rgba(0,0,0,.35)"></div>`).join('')}
       ${EXITS.map((e) => `<div style="position:absolute;left:${(e.c + 0.5) * CS * 100}%;top:${(e.r + 0.5) * CS * 100}%;transform:translate(-50%,-50%);width:${CS * 70}%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#020B07 52%,${e.color} 56%,${e.color} 66%,transparent 70%)"></div>`).join('')}
-      <div id="ball" style="position:absolute;left:0;top:0;width:${R * 200}%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C9CED6 45%,#7D8590);box-shadow:0 2px 5px rgba(0,0,0,.55);will-change:transform"></div>
+      <div id="ball" style="position:absolute;left:0;top:0;width:${R * 200}%;aspect-ratio:1;will-change:transform;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))"><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M12 2.5c-.9 0-1.6.7-1.6 1.5v.6C7.4 5.4 5.6 8 5.6 11v4.2L3.8 17.6c-.3.4 0 1 .5 1h15.4c.5 0 .8-.6.5-1l-1.8-2.4V11c0-3-1.8-5.6-4.8-6.4V4c0-.8-.7-1.5-1.6-1.5z" fill="#F2C14E" stroke="#8A6418" stroke-width="1"/><circle cx="12" cy="20.6" r="1.9" fill="#C9962E"/><path d="M8.6 9.5c.4-1.4 1.4-2.4 2.6-2.8" stroke="#FFF4C9" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg></div>
     </div>`);
     el.append(arena);
     const legend = h(`<div class="card" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:14px 16px;margin-top:12px">
@@ -83,12 +83,13 @@ export default {
     function step(now) {
       const dt = Math.min(0.033, (now - last) / 1000); last = now;
       if (!busy) {
-        const sub = 4, h2 = dt / sub;
+        // Small steps so the faster bell never skips through a wall.
+        const sub = 8, h2 = dt / sub;
         for (let s = 0; s < sub; s++) {
-          let ax = tx * 1.6, ay = ty * 1.6;
-          if (target) { ax = (target[0] - x) * 16 - vx * 5; ay = (target[1] - y) * 16 - vy * 5; }
-          vx = (vx + ax * h2) * 0.996; vy = (vy + ay * h2) * 0.996;
-          const sp = Math.hypot(vx, vy); if (sp > 0.8) { vx *= 0.8 / sp; vy *= 0.8 / sp; }
+          let ax = tx * 3.4, ay = ty * 3.4;
+          if (target) { ax = (target[0] - x) * 30 - vx * 7; ay = (target[1] - y) * 30 - vy * 7; }
+          vx = (vx + ax * h2) * 0.999; vy = (vy + ay * h2) * 0.999;
+          const sp = Math.hypot(vx, vy); if (sp > 1.5) { vx *= 1.5 / sp; vy *= 1.5 / sp; }
           x += vx * h2; y += vy * h2;
           collide();
         }

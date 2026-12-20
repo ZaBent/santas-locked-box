@@ -5,7 +5,9 @@ import { sfx, haptic } from '../fx.js';
 export default {
   mount(el, { p, solve, fail }) {
     const n = Math.max(1, p.a.length);
-    el.append(h(`<p class="muted">A brass combination lock. Nothing here says what to dial. Ask whoever has your manual page.</p>`));
+    el.append(h(p.showQ
+      ? `<div class="card" style="gap:6px"><span class="muted" style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Engraved on the Lid</span><b style="font-family:var(--display);font-size:21px;line-height:1.25">${p.q}</b></div>`
+      : `<p class="muted">A brass dial that takes a four-digit year. Nothing here says which year. Ask whoever has your manual page.</p>`));
     const panel = h(`<div style="border-radius:20px;border:3px solid var(--gold);padding:22px 14px;background:linear-gradient(160deg,#B3202E,#7A1621);box-shadow:inset 0 2px 18px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:18px">
       <div id="dials" style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:10px;max-width:${n * 78}px;margin:0 auto;width:100%"></div>
       <button class="btn gold" id="try">Try the latch</button></div>`);
