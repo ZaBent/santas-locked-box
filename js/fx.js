@@ -34,33 +34,40 @@ export const sfx = {
 export function haptic(p = 15) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
 
 // ---- motion ----
-const tiltSubs = new Set(), shakeSubs = new Set();
-let motionOn = false, lastShake = 0;
+// iPhones only send tilt/shake after the player taps a button that asks for permission, and they
+// forget it when the page reloads, so every motion lock offers a "turn on" button as well.
+const tiltSubs = new Set(), shakeSubs = new Set(), liveSubs = new Set();
+let motionOn = false, live = false, lastShake = 0;
+const needsPermission = () => typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
 export const motion = {
   get enabled() { return motionOn; },
+  get live() { return live; },            // true once the phone has actually sent motion
+  get needsPermission() { return needsPermission(); },
   async request() {
     try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
-        const r = await DeviceOrientationEvent.requestPermission();
-        if (r !== 'granted') return false;
-      }
-      if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {
-        const r = await DeviceMotionEvent.requestPermission();
-        if (r !== 'granted') return false;
-      }
+      // Ask for both in the same tap: iPhones refuse a second request after an await.
+      const asks = [];
+      if (needsPermission()) asks.push(DeviceOrientationEvent.requestPermission());
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') asks.push(DeviceMotionEvent.requestPermission());
+      const res = await Promise.all(asks);
+      if (res.some((r) => r !== 'granted')) return false;
     } catch { return false; }
     start();
+    try { localStorage.setItem('slb-motion', '1'); } catch {}
     return true;
   },
   start,
   onTilt(cb) { tiltSubs.add(cb); return () => tiltSubs.delete(cb); },
-  onShake(cb) { shakeSubs.add(cb); return () => shakeSubs.delete(cb); }
+  onShake(cb) { shakeSubs.add(cb); return () => shakeSubs.delete(cb); },
+  onLive(cb) { if (live) { cb(); return () => {}; } liveSubs.add(cb); return () => liveSubs.delete(cb); }
 };
+function markLive() { if (live) return; live = true; liveSubs.forEach((cb) => cb()); liveSubs.clear(); }
 function start() {
   if (motionOn) return;
   motionOn = true;
   window.addEventListener('deviceorientation', (e) => {
     if (e.gamma == null) return;
+    markLive();
     tiltSubs.forEach((cb) => cb({ x: e.gamma / 45, y: (e.beta - 20) / 45 }));
   });
   window.addEventListener('devicemotion', (e) => {
@@ -68,6 +75,29 @@ function start() {
     let m;
     if (a) m = Math.hypot(a.x, a.y, a.z);
     else if (e.accelerationIncludingGravity) { const g = e.accelerationIncludingGravity; m = Math.abs(Math.hypot(g.x, g.y, g.z) - 9.8); }
-    if (m > 14 && Date.now() - lastShake > 120) { lastShake = Date.now(); shakeSubs.forEach((cb) => cb(m)); }
+    if (m == null || isNaN(m)) return;
+    markLive();
+    if (m > 11 && Date.now() - lastShake > 120) { lastShake = Date.now(); shakeSubs.forEach((cb) => cb(m)); }
   });
+}
+// Android and desktop need no permission: listen right away.
+if (!needsPermission()) start();
+
+// A button any motion lock can show: "Turn on tilt & shake". Hides itself once motion arrives.
+export function motionButton(onReady) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn ghost small';
+  b.style.width = '100%';
+  b.textContent = 'Tilt not working? Tap to turn on tilt & shake';
+  const hide = () => { b.style.display = 'none'; onReady && onReady(); };
+  b.onclick = async () => {
+    const ok = await motion.request();
+    if (!ok) { b.textContent = "Your phone said no. Use your finger instead (see Practice page for help)."; return; }
+    b.textContent = 'Turned on. Give it a tilt…';
+    setTimeout(() => { if (!motion.live) b.textContent = 'No motion yet. Use your finger instead.'; }, 2500);
+  };
+  const off = motion.onLive(hide);
+  b._off = off;
+  return b;
 }

@@ -30,7 +30,11 @@ async function boot() {
   document.title = content.title || "Santa's Locked Box";
   me = loadMe();
   store.subscribe((s) => { state = s || {}; render(); });
-  if (motion && localStorage.getItem('slb-motion') === '1') motion.start();
+  // iPhones forget motion permission on reload; ask again (no prompt shows) on the first tap.
+  if (localStorage.getItem('slb-motion') === '1' && motion.needsPermission) {
+    const again = () => { motion.request(); window.removeEventListener('pointerdown', again, true); };
+    window.addEventListener('pointerdown', again, true);
+  }
 }
 
 // ---------- derived state ----------
@@ -150,9 +154,9 @@ function renderTeam(team) {
   app.append(el);
   el.querySelector('#cal').addEventListener('click', async (e) => {
     sfx.unlock(); sfx.chime(); haptic(30);
+    const btn = e.currentTarget;
     const ok = await motion.request();
-    localStorage.setItem('slb-motion', ok ? '1' : '0');
-    e.target.textContent = ok ? 'Box calibrated ✓' : 'Calibrated (tilt & shake off — tap controls will work)';
+    btn.textContent = ok ? 'Box calibrated ✓' : 'Motion was blocked. Finger controls will still work.';
   });
 }
 

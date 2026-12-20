@@ -67,7 +67,7 @@ function render() {
   const warn = todoWarnings();
   const el = h(`<div class="screen" style="gap:20px">
     <div class="topbar"><div><div class="eyebrow">HQ · ${esc(content.family || family)}${isLocalMode() ? ' · local test mode' : ''}</div><h1>Santa's Locked Box</h1></div>
-    <div class="row"><button class="btn ghost small" id="ans">${showAnswers ? 'Hide answers' : 'Show answers'}</button></div></div>
+    <div class="row"><a class="btn ghost small" href="practice.html" target="_blank" style="display:inline-grid;place-items:center;text-decoration:none">Practice puzzles</a><button class="btn ghost small" id="ans">${showAnswers ? 'Hide answers' : 'Show answers'}</button></div></div>
     ${warn ? `<div class="panel" style="border-color:var(--gold);color:var(--gold);font-weight:600">${warn}</div>` : ''}
     <div class="hq">
       <div class="panel">

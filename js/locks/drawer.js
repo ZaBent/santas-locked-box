@@ -1,5 +1,5 @@
 import { h } from '../ui.js';
-import { sfx, haptic, motion } from '../fx.js';
+import { sfx, haptic, motion, motionButton } from '../fx.js';
 
 // Secret drawer: tip the phone the right way (a teammate's manual says which) and a hidden
 // drawer slides out with a brass key. Without motion access, swipe the box that way instead.
@@ -12,8 +12,7 @@ const DIRS = {
 
 export default {
   mount(el, { p, solve }) {
-    const tilt = motion.enabled;
-    el.append(h(`<p class="muted">There's a hidden drawer somewhere in this panel. ${tilt ? 'Tip your phone' : 'Swipe across the panel'} the right way and it slides out. Your manual-holder knows which way.</p>`));
+    el.append(h(`<p class="muted">There's a hidden drawer in this panel. Tip your phone the right way and hold it (or swipe across the panel that way) and it slides out. Your manual-holder knows which way.</p>`));
     const box = h(`<div style="position:relative;aspect-ratio:1;border-radius:20px;border:3px solid var(--gold);overflow:hidden;touch-action:none;background:repeating-linear-gradient(96deg,#8A2230 0 9px,#7A1C29 9px 18px,#93283A 18px 22px);box-shadow:inset 0 2px 22px rgba(0,0,0,.5)">
       <div style="position:absolute;left:10%;right:10%;top:10%;height:18%;border:2px solid rgba(242,193,78,.55);border-radius:8px"></div>
       <div style="position:absolute;left:10%;right:10%;bottom:10%;height:18%;border:2px solid rgba(242,193,78,.55);border-radius:8px"></div>
@@ -26,8 +25,9 @@ export default {
       </button>
     </div>`);
     el.append(box);
-    const hint = h(`<p class="muted" style="text-align:center;font-size:14px">${tilt ? 'Hold it tipped for a moment.' : 'One firm swipe.'}</p>`);
+    const hint = h(`<p class="muted" style="text-align:center;font-size:14px">Tip and hold for a moment, or one firm swipe.</p>`);
     el.append(hint);
+    const mb = motion.live ? null : motionButton(); if (mb) el.append(mb);
     const drawer = box.querySelector('#drawer'), key = box.querySelector('#drawerkey');
     const want = DIRS[p.dir] || DIRS.left;
     let open = false, base = null, heldSince = 0, lastRattle = 0;
@@ -69,7 +69,7 @@ export default {
       const dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'away' : 'toward');
       if (dir === p.dir) openDrawer(); else rattle();
     });
-    return { destroy() { offTilt(); }, testSolve() { openDrawer(); setTimeout(() => key.click(), 900); } };
+    return { destroy() { offTilt(); mb && mb._off(); }, testSolve() { openDrawer(); setTimeout(() => key.click(), 900); } };
   },
   DIRS
 };

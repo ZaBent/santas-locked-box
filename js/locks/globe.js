@@ -1,10 +1,10 @@
 import { h } from '../ui.js';
-import { sfx, haptic, motion } from '../fx.js';
+import { sfx, haptic, motion, motionButton } from '../fx.js';
 
 // Shake the snow globe; three numbers show through as the snow settles. Pick the right one.
 export default {
   mount(el, { p, solve, fail }) {
-    el.append(h(`<p class="muted">${motion.enabled ? 'Shake your phone' : 'Rub the globe back and forth'} until the snow swirls. Three numbers will show as it settles. Your manual-holder knows which one.</p>`));
+    el.append(h(`<p class="muted">Shake your phone (or rub the globe back and forth with your finger) until the snow swirls. Three numbers will show as it settles. Your manual-holder knows which one.</p>`));
     const wrap = h(`<div style="display:flex;flex-direction:column;align-items:center;gap:0">
       <div id="globe" style="position:relative;width:min(300px,78vw);aspect-ratio:1;border-radius:50%;overflow:hidden;touch-action:none;background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), rgba(255,255,255,0) 30%), radial-gradient(circle at 50% 60%, #2C6B8A, #0B2A3D 75%);box-shadow:inset 0 -12px 30px rgba(0,0,0,.45), 0 0 0 5px rgba(255,248,238,.6)">
         <div id="nums" style="position:absolute;inset:18% 12% 34%;display:flex;justify-content:space-around;align-items:center;opacity:0;transition:opacity 1.2s ease"></div>
@@ -15,6 +15,7 @@ export default {
       <div style="width:100%;margin-top:16px"><div style="height:10px;border-radius:5px;background:rgba(255,248,238,.15);overflow:hidden"><div id="meter" style="height:100%;width:0;background:var(--gold);transition:width .15s"></div></div></div>
     </div>`);
     el.append(wrap);
+    const mb = motion.live ? null : motionButton(); if (mb) el.append(mb);
     const globe = wrap.querySelector('#globe'), nums = wrap.querySelector('#nums'), meter = wrap.querySelector('#meter');
     const cv = wrap.querySelector('#snow'), g = cv.getContext('2d');
     p.options.forEach((n) => {
@@ -65,6 +66,6 @@ export default {
       flakes.forEach((f) => { f.vy = -Math.random() * 0.03; f.vx = (Math.random() - 0.5) * 0.04; });
     }
     raf = requestAnimationFrame(frame);
-    return { destroy() { cancelAnimationFrame(raf); offShake(); }, testSolve() { phase = 'settled'; pick(p.a); } };
+    return { destroy() { cancelAnimationFrame(raf); offShake(); mb && mb._off(); }, testSolve() { phase = 'settled'; pick(p.a); } };
   }
 };

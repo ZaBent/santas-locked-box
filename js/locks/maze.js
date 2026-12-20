@@ -1,5 +1,5 @@
 import { h, esc } from '../ui.js';
-import { sfx, haptic, motion } from '../fx.js';
+import { sfx, haptic, motion, motionButton } from '../fx.js';
 
 // Tilt the phone (or drag) to roll a bell into the right one of four named exits.
 // Four bars around the middle with wide gaps at each corner so the bell can roll out to the exits.
@@ -9,7 +9,7 @@ const R = 0.045;
 
 export default {
   mount(el, { p, solve, fail }) {
-    el.append(h(`<p class="muted">${motion.enabled ? 'Tilt your phone' : 'Drag your finger'} to roll the silver bell into the right exit. Ask whoever has your manual page which one.</p>`));
+    el.append(h(`<p class="muted">Tilt your phone (or drag your finger) to roll the silver bell into the right exit. Ask whoever has your manual page which one.</p>`));
     const arena = h(`<div style="position:relative;aspect-ratio:1;border-radius:20px;border:3px solid var(--gold);background:radial-gradient(circle at 50% 45%, #1F5A3F, #0A2E21 80%);overflow:hidden;touch-action:none;box-shadow:inset 0 2px 22px rgba(0,0,0,.5)">
       ${WALLS.map(([x, y, w, hh]) => `<div style="position:absolute;left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${hh * 100}%;background:linear-gradient(#FFE7A3,#C9962E);border-radius:6px;box-shadow:0 3px 6px rgba(0,0,0,.4)"></div>`).join('')}
       ${POCKETS.map(([x, y], i) => `<div style="position:absolute;left:${x * 100}%;top:${y * 100}%;transform:translate(-50%,-50%);width:15%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#020B07 55%,#3A6B52 58%,transparent 62%)"></div>
@@ -17,6 +17,7 @@ export default {
       <div id="ball" style="position:absolute;left:0;top:0;width:${R * 200}%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFFFF,#C9CED6 45%,#7D8590);box-shadow:0 4px 8px rgba(0,0,0,.5);will-change:transform"></div>
     </div>`);
     el.append(arena);
+    const mb = motion.live ? null : motionButton(); if (mb) el.append(mb);
     const ball = arena.querySelector('#ball');
     let x = 0.5, y = 0.5, vx = 0, vy = 0, tx = 0, ty = 0, target = null, raf = 0, last = performance.now(), busy = false;
     const offTilt = motion.onTilt((t) => { tx = Math.max(-1, Math.min(1, t.x)); ty = Math.max(-1, Math.min(1, t.y)); });
@@ -65,7 +66,7 @@ export default {
     }
     raf = requestAnimationFrame(step);
     return {
-      destroy() { cancelAnimationFrame(raf); offTilt(); },
+      destroy() { cancelAnimationFrame(raf); offTilt(); mb && mb._off(); },
       testSolve() { const i = p.exits.indexOf(p.a); drop(i, POCKETS[i][0], POCKETS[i][1]); }
     };
   }
