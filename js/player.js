@@ -30,10 +30,17 @@ async function boot() {
   document.title = content.title || "Santa's Locked Box";
   me = loadMe();
   store.subscribe((s) => { state = s || {}; render(); });
-  // iPhones forget motion permission on reload; ask again (no prompt shows) on the first tap.
-  if (localStorage.getItem('slb-motion') === '1' && motion.needsPermission) {
-    const again = () => { motion.request(); window.removeEventListener('pointerdown', again, true); };
-    window.addEventListener('pointerdown', again, true);
+  // iPhones only send tilt/shake after a tap asks permission, and forget it on every reload. Ask on
+  // every tap until motion is flowing. It must be a click (not pointerdown) for iPhones to count it.
+  if (motion.needsPermission) {
+    let asking = false;
+    const ask = (e) => {
+      if (!e.target.closest || !e.target.closest('button')) return;
+      if (motion.live) { window.removeEventListener('click', ask, true); return; }
+      if (asking) return;
+      asking = true; motion.request().finally(() => { asking = false; });
+    };
+    window.addEventListener('click', ask, true);
   }
 }
 
@@ -349,13 +356,21 @@ async function solveLock(team, L, viaTag) {
 
 function renderManual(body, team, p, helpLocks, myFaces) {
   body.append(h(`<div style="display:flex;flex-direction:column;gap:4px"><div class="eyebrow">Santa's Manual</div><p class="muted" style="font-size:14px">Your teammates need these pages. Don't show the screen — read it out.</p></div>`));
-  helpLocks.forEach((L) => {
+  const rank = { active: 0, locked: 1, solved: 2 };
+  [...helpLocks].sort((a, b) => rank[lockState(team, a)] - rank[lockState(team, b)]).forEach((L) => {
     const st = lockState(team, L);
     const pg = manualPage(L, p[L.id], content, myFaces);
     if (!pg) return;
     const who = memberName(team, L.face);
-    const status = st === 'solved' ? '✓ Solved' : st === 'active' ? 'They need this now' : 'Not open yet';
-    const el = h(`<div class="manual" style="${st === 'solved' ? 'opacity:.55' : ''}">
+    if (st === 'solved') {
+      // Done: a small grey card, so it's obvious nobody needs this page any more.
+      body.append(h(`<div class="manual done" style="background:#3A4A42;color:#C9D3CC;filter:grayscale(1);padding:12px 16px;gap:4px">
+        <h3 style="color:#E4EAE6;font-size:17px">${pg.title}<small style="color:#C9D3CC">✓ Solved</small></h3>
+        <p style="font-size:13px;color:#C9D3CC">${FACES[L.face].name} · ${esc(who)} solved it. You don't need this page any more.</p></div>`));
+      return;
+    }
+    const status = st === 'active' ? 'They need this now' : 'Not open yet';
+    const el = h(`<div class="manual">
       <h3>${pg.title}<small>${status}</small></h3>
       <div style="display:flex;align-items:center;gap:10px"><div aria-hidden="true" style="width:40px;flex-shrink:0">${boxSvg([L.face], { labels: false, width: 40 })}</div><p style="font-size:13px;color:var(--muted-ink);font-weight:600">For ${FACES[L.face].name} · ${esc(who)}</p></div>
       ${pg.lines.map((x) => `<p>${esc(x)}</p>`).join('')}

@@ -1,12 +1,39 @@
 import { connect, isLocalMode } from './net.js';
 import { loadContent, teamPlan, FACES, LOCK_TITLES, TEAM_NAMES } from './content.js';
 import { h, esc, toast } from './ui.js';
+import { sfx } from './fx.js';
 
 const qs = new URLSearchParams(location.search);
 const gameId = qs.get('game') || 'christmas';
 const family = qs.get('family') || 'demo';
 const app = document.getElementById('app');
 let store, content, state = {}, showAnswers = false, resetArmed = false;
+let lastCounts = null, clockTimer = 0;
+
+// Each team has its own color and its own little jingle, so the room can hear who just made progress.
+const TEAM_STYLE = {
+  'Candy Cane': { color: '#E5534B', type: 'triangle', notes: [[1319, 0, .25], [1568, .11, .25], [2093, .22, .45]] },
+  'Gingerbread': { color: '#D98A3D', type: 'square', vol: .05, notes: [[392, 0, .18], [523, .14, .18], [659, .28, .35]] },
+  'Mistletoe': { color: '#3DBE6B', type: 'sine', notes: [[1047, 0, .4], [784, .16, .4], [659, .32, .6]] },
+  'Snowflake': { color: '#6FB2FF', type: 'sine', notes: [[1760, 0, .2], [1568, .09, .2], [1760, .18, .2], [2349, .27, .5]] },
+  'Jingle Bell': { color: '#F2C14E', type: 'triangle', notes: [[988, 0, .15], [988, .15, .15], [988, .3, .35]] },
+  'Nutcracker': { color: '#A77BE0', type: 'square', vol: .05, notes: [[523, 0, .15], [659, .12, .15], [784, .24, .15], [1047, .36, .4]] }
+};
+const styleFor = (t) => TEAM_STYLE[t?.name] || { color: '#F2C14E', type: 'sine', notes: [[880, 0, .3], [1175, .15, .5]] };
+function playTeam(t, big) {
+  const st = styleFor(t);
+  sfx.tune(st.notes, st.type, st.vol || 0.12);
+  if (big) { sfx.tune(st.notes.map(([f, a, d]) => [f, a + 0.7, d]), st.type, st.vol || 0.12); setTimeout(() => sfx.chime(), 1400); }
+}
+// Ding when any team solves a lock (and a bigger fanfare when one opens its Lid).
+function listenForProgress() {
+  const teams = state.teams || {}, now = {};
+  Object.keys(teams).forEach((tid) => { now[tid] = Object.keys((state.solved && state.solved[tid]) || {}).length + (state.finished && state.finished[tid] ? 100 : 0); });
+  if (lastCounts && state.phase === 'running') {
+    Object.entries(now).forEach(([tid, n]) => { const was = lastCounts[tid] || 0; if (n > was) playTeam(teams[tid], n >= 100 && was < 100); });
+  }
+  lastCounts = now;
+}
 
 const joinUrl = (() => {
   const u = new URL('index.html', location.href);
@@ -61,6 +88,8 @@ function todoWarnings() {
 }
 
 function render() {
+  clearInterval(clockTimer);
+  if ((state.phase || 'lobby') === 'running') return renderRunning();
   const players = state.players || {};
   const phase = state.phase || 'lobby';
   const teams = state.teams || {};
@@ -121,7 +150,7 @@ function render() {
     store.update({ phase: 'teams', seed: Math.random().toString(36).slice(2, 10), teams: drawTeams(pids), solved: null, holds: null, finished: null, startedAt: null });
   });
   const start = el.querySelector('#start');
-  start && (start.onclick = () => store.update({ phase: 'running', startedAt: Date.now() }));
+  start && (start.onclick = () => { sfx.unlock(); sfx.chime(); store.update({ phase: 'running', startedAt: Date.now() }); });
   const lobby = el.querySelector('#lobby');
   lobby && (lobby.onclick = () => store.update({ phase: 'lobby', teams: null, solved: null, holds: null, finished: null, startedAt: null }));
   el.querySelector('#reset').onclick = () => {
@@ -135,5 +164,77 @@ function render() {
 (async () => {
   try { content = await loadContent(family); store = await connect(gameId); }
   catch (e) { app.innerHTML = `<h2>HQ couldn't load</h2><p>${esc(e.message)}</p>`; return; }
-  store.subscribe((s) => { state = s || {}; render(); });
+  store.subscribe((s) => { state = s || {}; listenForProgress(); render(); });
+  // Browsers only allow sound after a click on the page.
+  window.addEventListener('click', () => sfx.unlock(), true);
 })();
+
+// ---------- the game in progress: every team's box, big enough to read across the room ----------
+const fmt = (secs) => `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+function renderRunning() {
+  const teams = state.teams || {}, players = state.players || {};
+  const finished = state.finished || {};
+  const order = Object.entries(finished).sort((a, b) => a[1] - b[1]).map(([t]) => t);
+  const total = content.layout.length;
+  const n = Object.keys(teams).length;
+  const cell = (ok, now) => `background:${ok ? 'var(--gold)' : now ? 'rgba(242,193,78,.25)' : 'rgba(255,248,238,.08)'};border:2px solid ${ok || now ? 'var(--gold)' : 'rgba(255,248,238,.15)'};color:${ok ? '#3A2206' : 'var(--cream)'}`;
+  const el = h(`<div class="screen" style="gap:18px;max-width:none;width:100%;padding:24px 28px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+      <div><div class="eyebrow">HQ · ${esc(content.family || family)}</div><h1 style="font-size:clamp(28px,4vw,48px)">Santa's Locked Box</h1></div>
+      <div style="text-align:right"><div class="eyebrow">Time</div><div id="clock" style="font-family:var(--display);font-size:clamp(36px,5vw,64px);font-weight:700;line-height:1;color:var(--cream)">0:00</div></div>
+    </div>
+    ${order.length && teams[order[0]] ? `<div class="panel" style="border:3px solid ${styleFor(teams[order[0]]).color};text-align:center;padding:18px"><div class="eyebrow">Winner</div><h1 style="font-size:clamp(28px,4vw,52px)">Team ${esc(teams[order[0]].name)} opened the box first!</h1></div>` : ''}
+    <div id="soundhint" class="muted" style="display:${sfx.ready ? 'none' : 'block'};text-align:center;font-size:15px">Click anywhere on this screen to turn on team sounds.</div>
+    <div id="grid" style="display:grid;gap:18px;grid-template-columns:repeat(${n === 4 ? 2 : Math.min(3, Math.max(1, n))}, minmax(0,1fr))"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;opacity:.8">
+      <button class="btn ghost small" id="ans">${showAnswers ? 'Hide answers' : 'Show answers'}</button>
+      <button class="btn ghost small" id="lobby">Back to lobby</button>
+      <button class="btn ghost small" id="reset">${resetArmed ? 'Tap again to erase everything' : 'Reset game'}</button>
+    </div>
+  </div>`);
+  app.innerHTML = ''; app.append(el);
+  const grid = el.querySelector('#grid');
+  Object.entries(teams).sort((a, b) => (a[1].index ?? 0) - (b[1].index ?? 0)).forEach(([tid, t]) => {
+    const st = styleFor(t);
+    const solved = (state.solved && state.solved[tid]) || {};
+    const done = content.layout.filter((L) => solved[L.id]).length;
+    const fin = finished[tid];
+    const place = order.indexOf(tid) + 1;
+    const open = (L) => !solved[L.id] && [].concat(L.after || []).every((a) => solved[a]);
+    const plan = showAnswers ? teamPlan(content, state.seed || 'seed', tid, t.index ?? 0) : null;
+    const rows = ['A', 'B', 'C', 'D'].map((f) => {
+      const ls = content.layout.filter((L) => L.face === f);
+      const who = Object.entries(t.members).filter(([, fs]) => fs.includes(f)).map(([pid]) => players[pid]?.name || '?').join(', ');
+      return `<div style="display:grid;grid-template-columns:minmax(0,1.2fr) repeat(${ls.length},minmax(0,1fr));gap:6px;align-items:center">
+        <div style="min-width:0"><b style="font-size:15px">${FACES[f].short}</b><div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(who)}</div></div>
+        ${ls.map((L) => `<div title="${esc(LOCK_TITLES[L.type])}" data-lock="${esc(LOCK_TITLES[L.type])}"${plan ? ` data-ans="${esc(answerFor(L, plan[L.id]))}"` : ""} style="border-radius:8px;padding:6px 4px;text-align:center;font-size:12px;font-weight:700;${cell(solved[L.id], open(L))}">${solved[L.id] ? '✓ ' : ''}${LOCK_TITLES[L.type]}${plan ? `<div style="font-weight:600;font-size:11px;margin-top:2px">${esc(answerFor(L, plan[L.id]))}</div>` : ''}</div>`).join('')}
+      </div>`;
+    }).join('');
+    const lidOpen = content.layout.every((L) => solved[L.id]);
+    const card = h(`<div class="panel" style="border:3px solid ${st.color};gap:12px;padding:18px;${fin ? `box-shadow:0 0 30px ${st.color}66` : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+        <h2 style="color:${st.color};font-size:clamp(22px,2.4vw,32px)">Team ${esc(t.name)}</h2>
+        <div style="font-family:var(--display);font-weight:700;font-size:clamp(24px,2.6vw,36px)">${fin ? `${['', '1st', '2nd', '3rd', '4th', '5th', '6th'][place] || place + 'th'}` : `${done}/${total}`}</div>
+      </div>
+      <div style="height:12px;border-radius:6px;background:rgba(255,248,238,.12);overflow:hidden"><div style="height:100%;width:${fin ? 100 : (done / (total + 1)) * 100}%;background:${st.color};transition:width .6s ease"></div></div>
+      <div style="display:grid;gap:8px">${rows}</div>
+      <div data-lock="The Lid"${plan ? ` data-ans="${esc(plan.LID.a)}"` : ""} style="border-radius:10px;padding:8px;text-align:center;font-weight:800;${cell(fin, lidOpen && !fin)}">${fin ? `✓ Lid open · ${fmt(Math.round((fin - state.startedAt) / 1000))}` : lidOpen ? 'Working on the Lid…' : 'The Lid'}${plan ? ` · ${esc(plan.LID.a)}` : ''}</div>
+    </div>`);
+    grid.append(card);
+  });
+  const clock = el.querySelector('#clock');
+  const tick = () => {
+    const end = order.length === n && n ? Math.max(...Object.values(finished)) : Date.now();
+    clock.textContent = fmt(Math.max(0, Math.round((end - (state.startedAt || Date.now())) / 1000)));
+    const hint = el.querySelector('#soundhint'); if (hint && sfx.ready) hint.style.display = 'none';
+  };
+  tick(); clockTimer = setInterval(tick, 1000);
+  el.querySelector('#ans').onclick = () => { showAnswers = !showAnswers; render(); };
+  el.querySelector('#lobby').onclick = () => store.update({ phase: 'lobby', teams: null, solved: null, holds: null, finished: null, startedAt: null });
+  el.querySelector('#reset').onclick = () => {
+    if (!resetArmed) { resetArmed = true; render(); setTimeout(() => { resetArmed = false; render(); }, 4000); return; }
+    resetArmed = false;
+    store.update({ phase: 'lobby', players: null, teams: null, solved: null, holds: null, finished: null, startedAt: null, seed: null });
+    toast('Game erased.');
+  };
+}

@@ -57,19 +57,27 @@ function buildMaze(seed) {
 
 export default {
   mount(el, { p, solve, fail }) {
-    el.append(h(`<p class="muted">Tilt your phone (or drag your finger) to roll the silver ball through the maze to the right corner. Ask whoever has your manual page which exit.</p>`));
+    el.append(h(`<p class="muted">Tilt the phone (or drag on the maze) to roll the ball into the right answer's hole. Your manual-holder has the question.</p>`));
     const walls = buildMaze(p.mazeSeed || p.q || 'maze');
     const arena = h(`<div style="position:relative;aspect-ratio:1;border-radius:16px;border:3px solid var(--gold);background:radial-gradient(circle at 50% 45%, #1F5A3F, #0A2E21 85%);overflow:hidden;touch-action:none;box-shadow:inset 0 2px 22px rgba(0,0,0,.5)">
       ${walls.map(([x, y, w, hh]) => `<div style="position:absolute;left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${hh * 100}%;background:linear-gradient(#FFE7A3,#C9962E);border-radius:3px;box-shadow:0 2px 3px rgba(0,0,0,.35)"></div>`).join('')}
       ${EXITS.map((e) => `<div style="position:absolute;left:${(e.c + 0.5) * CS * 100}%;top:${(e.r + 0.5) * CS * 100}%;transform:translate(-50%,-50%);width:${CS * 70}%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#020B07 52%,${e.color} 56%,${e.color} 66%,transparent 70%)"></div>`).join('')}
       <div id="ball" style="position:absolute;left:0;top:0;width:${R * 200}%;aspect-ratio:1;will-change:transform;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))"><div style="width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 34% 30%, #FFFFFF 0 12%, #E8EEF2 30%, #9AA9B3 72%, #5D6B74 100%)"></div></div>
     </div>`);
-    el.append(arena);
-    const legend = h(`<div class="card" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:14px 16px;margin-top:12px">
-      ${EXITS.map((e, i) => `<div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="flex-shrink:0;width:18px;height:18px;border-radius:50%;background:#020B07;box-shadow:inset 0 0 0 4px ${e.color}"></span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-size:11px;color:var(--muted-ink);font-weight:700;text-transform:uppercase;letter-spacing:.06em">${e.name}</span><b style="font-size:14px;line-height:1.2">${esc(p.exits[i])}</b></span></div>`).join('')}
+    // The exit answers sit right at their corners, above and below the maze, and the maze shrinks
+    // on short screens so all four answers always fit without scrolling.
+    const tag = (i, align) => { const e = EXITS[i]; return `<div style="display:flex;align-items:center;gap:8px;min-width:0;${align === 'flex-end' ? 'flex-direction:row-reverse;justify-content:flex-start;text-align:right' : 'justify-content:flex-start'}"><span style="flex-shrink:0;width:18px;height:18px;border-radius:50%;background:#020B07;box-shadow:inset 0 0 0 4px ${e.color}"></span><b style="font-size:15px;line-height:1.15;color:var(--cream);min-width:0;overflow-wrap:anywhere">${esc(p.exits[i])}</b></div>`; };
+    const corner = (r, c) => EXITS.findIndex((e) => e.r === r && e.c === c);
+    const N1 = Math.round(1 / CS) - 1;
+    const mb = motion.live ? null : motionButton(); if (mb) el.append(mb);
+    const wrap = h(`<div style="width:min(100%, max(230px, calc(100vh - 400px)));margin:0 auto;display:flex;flex-direction:column;gap:8px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${tag(corner(0, 0), 'flex-start')}${tag(corner(0, N1), 'flex-end')}</div>
+      <div id="slot"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${tag(corner(N1, 0), 'flex-start')}${tag(corner(N1, N1), 'flex-end')}</div>
     </div>`);
-    el.append(legend);
-    const mb = motion.live ? null : motionButton(); if (mb) { mb.style.marginTop = '12px'; el.append(mb); }
+    wrap.querySelector('#slot').replaceWith(arena);
+    el.append(wrap);
+    motion.calibrate(); // "level" is however they're holding the phone right now
     const ball = arena.querySelector('#ball');
     const start = () => ({ x: 3.5 * CS, y: 3.5 * CS });
     let { x, y } = start(), vx = 0, vy = 0, tx = 0, ty = 0, target = null, raf = 0, last = performance.now(), busy = false;

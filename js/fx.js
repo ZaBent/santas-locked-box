@@ -28,7 +28,10 @@ export const sfx = {
   click() { tone(660, 0, 0.08, 'triangle', 0.08); },
   chime() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.09, 0.6, 'sine', 0.1)); },
   buzz() { tone(140, 0, 0.25, 'sawtooth', 0.06); },
-  bell(f) { tone(f, 0, 0.9, 'sine', 0.12); tone(f * 2, 0, 0.4, 'sine', 0.03); }
+  bell(f) { tone(f, 0, 0.9, 'sine', 0.12); tone(f * 2, 0, 0.4, 'sine', 0.03); },
+  // A short tune: notes = [[freq, startSeconds, lengthSeconds], ...]
+  tune(notes, type = 'sine', vol = 0.12) { notes.forEach(([f, st, d]) => tone(f, st, d, type, vol)); },
+  get ready() { return !!ctx && ctx.state === 'running'; }
 };
 
 export function haptic(p = 15) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
@@ -38,6 +41,8 @@ export function haptic(p = 15) { try { navigator.vibrate && navigator.vibrate(p)
 // forget it when the page reloads, so every motion lock offers a "turn on" button as well.
 const tiltSubs = new Set(), shakeSubs = new Set(), liveSubs = new Set();
 let motionOn = false, live = false, lastShake = 0;
+// Tilt is measured from how the player is holding the phone when a tilt puzzle opens (calibrate()).
+let base = { g: 0, b: 20 }, lastRaw = null, wantCal = false;
 const needsPermission = () => typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
 export const motion = {
   get enabled() { return motionOn; },
@@ -57,6 +62,7 @@ export const motion = {
     return true;
   },
   start,
+  calibrate() { if (lastRaw) base = { ...lastRaw }; else wantCal = true; },
   onTilt(cb) { tiltSubs.add(cb); return () => tiltSubs.delete(cb); },
   onShake(cb) { shakeSubs.add(cb); return () => shakeSubs.delete(cb); },
   onLive(cb) { if (live) { cb(); return () => {}; } liveSubs.add(cb); return () => liveSubs.delete(cb); }
@@ -68,7 +74,9 @@ function start() {
   window.addEventListener('deviceorientation', (e) => {
     if (e.gamma == null) return;
     markLive();
-    tiltSubs.forEach((cb) => cb({ x: e.gamma / 45, y: (e.beta - 20) / 45 }));
+    lastRaw = { g: e.gamma, b: e.beta };
+    if (wantCal) { base = { ...lastRaw }; wantCal = false; }
+    tiltSubs.forEach((cb) => cb({ x: (e.gamma - base.g) / 45, y: (e.beta - base.b) / 45 }));
   });
   window.addEventListener('devicemotion', (e) => {
     const a = e.acceleration && e.acceleration.x != null ? e.acceleration : null;
@@ -89,11 +97,12 @@ export function motionButton(onReady) {
   b.type = 'button';
   b.className = 'btn ghost small';
   b.style.width = '100%';
-  b.textContent = 'Tilt not working? Tap to turn on tilt & shake';
+  b.className = 'btn gold small';
+  b.textContent = 'Tap to turn on tilt & shake';
   const hide = () => { b.style.display = 'none'; onReady && onReady(); };
   b.onclick = async () => {
     const ok = await motion.request();
-    if (!ok) { b.textContent = "Your phone said no. Use your finger instead (see Practice page for help)."; return; }
+    if (!ok) { b.className = 'btn ghost small'; b.textContent = "Tilt is blocked on this phone, so drag with your finger instead. (iPhone: close this tab, reopen the link, and tap Allow.)"; return; }
     b.textContent = 'Turned on. Give it a tilt…';
     setTimeout(() => { if (!motion.live) b.textContent = 'No motion yet. Use your finger instead.'; }, 2500);
   };

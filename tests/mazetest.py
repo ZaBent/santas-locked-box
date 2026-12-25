@@ -59,7 +59,7 @@ with sync_playwright() as pw:
                     touch('touchMove', x0 + (x1 - x0) * s / 6, y0 + (y1 - y0) * s / 6); pg.wait_for_timeout(28)
                 pg.wait_for_timeout(120)
             pg.wait_for_timeout(900); touch('touchEnd'); pg.wait_for_timeout(700)
-            if 'Solved!' in pg.inner_text('body'): solved = True; print(f'run {run}: solved via {labels[ci]} after trying {ci + 1} corner(s); all corners reachable: {all(reach)}'); break
+            if 'Solved!' in pg.inner_text('body'): solved = True; print(f'run {run}: solved via corner {ci} after trying {ci + 1} corner(s); all corners reachable: {all(reach)}'); break
             pg.wait_for_timeout(3400)  # wrong-exit freeze + reset
         if solved: ok_runs += 1
         else: print(f'run {run}: NOT solved; reachable={reach}')

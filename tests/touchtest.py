@@ -31,9 +31,7 @@ with sync_playwright() as pw:
     host.click('#draw'); host.wait_for_timeout(300); host.click('#start'); host.wait_for_timeout(300)
     host.click('#ans'); host.wait_for_timeout(300)
     ans = {}
-    lines = host.inner_text('.team .ans').split('\n')
-    for i in range(0, len(lines) - 1, 2):
-        ans[lines[i].replace('✓ ', '').split(': ', 1)[-1].strip()] = lines[i + 1].strip()
+    ans = host.evaluate("Object.fromEntries([...document.querySelector('#grid .panel').querySelectorAll('[data-ans]')].map((e) => [e.dataset.lock, e.dataset.ans]))")
     pg.wait_for_timeout(500)
     pg.screenshot(path=f'/tmp/touch-{FAM}-intro.png', full_page=True)
     results['intro shown'] = pg.locator('#go').count() == 1
