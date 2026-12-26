@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=f'/tmp/touch-{FAM}-after-panels.png')
     # Right drawer: 2048 swipes move tiles, then finish by hook
     tab('The Right')
-    board = pg.locator(V + '.stage > div').nth(0); bx, by = center(board)
+    board = pg.locator(V + '[data-board="2048"]'); bx, by = center(board)
     q = "[...document.querySelectorAll('.pane .stage [role=img]')].filter(e=>e.offsetParent).map(e=>e.style.left+e.style.top).join()"
     before = pg.evaluate(q); moved = False
     for dx, dy in [(-120, 0), (0, 120), (120, 0), (0, -120)]:

@@ -10,16 +10,27 @@ const SLIDE_CSS = `left ${SLIDE}ms cubic-bezier(.2,.7,.3,1), top ${SLIDE}ms cubi
 export default {
   mount(el, { p, solve, saved, save }) {
     const goal = Math.min(p.target || 8, MERGE_TIERS.length) - 1;
-    el.append(h(`<p class="muted">Swipe to slide everything. Two of a kind become something new. Keep merging until you make Santa.</p>`));
-    const board = h(`<div style="position:relative;aspect-ratio:1;border-radius:18px;background:#07251A;border:3px solid var(--red);touch-action:none;overflow:hidden"></div>`);
+    el.append(h(`<p class="muted">Swipe to slide everything. Keep merging until you make Santa.</p>`));
+    const board = h(`<div data-board="2048" style="position:relative;aspect-ratio:1;border-radius:18px;background:#07251A;border:3px solid var(--red);touch-action:none;overflow:hidden"></div>`);
     el.append(board);
     for (let i = 0; i < N * N; i++) board.append(h(`<div class="cellbg" style="position:absolute;border-radius:12px;background:rgba(255,248,238,.07)"></div>`));
     const bar = h(`<div style="display:flex;gap:10px;align-items:center">
       <button class="btn ghost small" id="shake" style="flex:1">Shake the snow globe (1 left)</button>
       <button class="btn ghost small" id="fresh" style="display:none;flex:1">Fresh board</button></div>`);
     el.append(bar);
-    const best = h(`<p class="muted" style="text-align:center;font-size:14px">Best so far: <b id="best" style="color:var(--cream)">Tree</b></p>`);
-    el.append(best);
+    // Legend: what each pair turns into, Tree up to Santa. The best one made so far gets a gold ring.
+    const legend = h(`<div style="display:flex;flex-direction:column;gap:6px;align-items:center">
+      <p class="muted" style="font-size:13px;text-align:center">Two of a kind make the next one. Best so far: <b id="best" style="color:var(--cream)">Tree</b></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:2px;width:100%">${TIER_ART.map((a, i) => `${i ? '<span aria-hidden="true" style="color:var(--gold);font-weight:800;font-size:13px">›</span>' : ''}<div class="lg" data-i="${i}" title="${MERGE_TIERS[i]}" style="flex:1 1 0;max-width:44px;aspect-ratio:1;border-radius:9px;background:${a.bg};display:grid;place-items:center;box-shadow:0 0 0 0 transparent;transition:box-shadow .2s, opacity .2s"><img src="${a.img}" alt="${MERGE_TIERS[i]}" style="width:78%;height:78%;object-fit:contain"></div>`).join('')}</div>
+      <div style="display:flex;justify-content:space-between;width:100%;font-size:11px;font-weight:700;color:var(--muted)"><span>${MERGE_TIERS[0]}</span><span>${MERGE_TIERS[MERGE_TIERS.length - 1]}</span></div>
+    </div>`);
+    board.before(legend); // sits above the board, so it's seen first
+    const best = legend;
+    const markBest = () => legend.querySelectorAll('.lg').forEach((d) => {
+      const i = +d.dataset.i;
+      d.style.opacity = i <= bestTier ? '1' : '.45';
+      d.style.boxShadow = i === bestTier ? '0 0 0 3px var(--gold)' : 'none';
+    });
     let tiles = [], nextId = 1, shakes = 1, bestTier = 0, won = false, busy = false;
     const cell = () => (board.clientWidth - GAP * (N + 1)) / N;
     function place(t, instant) {
@@ -100,7 +111,7 @@ export default {
             { transform: 'scale(1.22)', boxShadow: '0 0 0 6px rgba(255,231,163,.55)', offset: 0.45 },
             { transform: 'scale(1)', boxShadow: '0 3px 0 rgba(0,0,0,.25)' }], { duration: 240, easing: 'ease-out' });
           setTimeout(() => { b.el.style.zIndex = ''; }, 250);
-          if (b.v > bestTier) { bestTier = b.v; best.querySelector('#best').textContent = MERGE_TIERS[b.v]; sfx.chime(); haptic([15, 20, 30]); }
+          if (b.v > bestTier) { bestTier = b.v; best.querySelector('#best').textContent = MERGE_TIERS[b.v]; markBest(); sfx.chime(); haptic([15, 20, 30]); }
         });
         if (merged.length) haptic(8);
         spawn(); busy = false; persist();
@@ -147,9 +158,11 @@ export default {
       prev.tiles.forEach(([v, r, c]) => make(v, r, c, false));
       shakes = prev.shakes ?? 1; bestTier = prev.bestTier || 0;
       best.querySelector('#best').textContent = MERGE_TIERS[bestTier];
+      markBest();
       if (!shakes) { const b2 = bar.querySelector('#shake'); b2.textContent = 'Snow globe used'; b2.disabled = true; }
       if (!canMove()) stuck();
     } else { spawn(); spawn(); persist(); }
+    markBest();
     layoutBg();
     return {
       destroy() { ro.disconnect(); offShake(); },
